@@ -1,0 +1,3724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUPER NITRO MATHS — Course Arcade 8-Bit</title>
+  <!-- Tailwind CSS pour la mise en page adaptative des écrans et du HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police pixel art rétro style NES -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --nes-bg: #0b0d14;
+      --nes-panel: #141824;
+      --nes-border: #f8f8f8;
+      --nes-gold: #f8b800;
+      --nes-red: #e40028;
+      --nes-blue: #0088ff;
+      --nes-green: #00c840;
+      --nes-cyan: #00e8f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #1c2235 0%, #0b0d14 68%);
+      color: #f8f8f8;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+    }
+
+    /* Rendu pixel art authentique sans flou */
+    canvas.pixel-canvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* Bordures façon boîte de dialogue NES */
+    .nes-box {
+      background: #101420;
+      border: 4px solid #f8f8f8;
+      box-shadow:
+        inset 0 0 0 3px #000000,
+        0 6px 0 rgba(0, 0, 0, 0.72);
+      border-radius: 6px;
+    }
+
+    .nes-box-gold {
+      background: #1a140c;
+      border: 4px solid #f8b800;
+      box-shadow:
+        inset 0 0 0 3px #000000,
+        0 6px 0 rgba(0, 0, 0, 0.75);
+      border-radius: 6px;
+    }
+
+    .nes-box-cyan {
+      background: #0c1724;
+      border: 4px solid #00e8f8;
+      box-shadow:
+        inset 0 0 0 3px #000000,
+        0 0 24px rgba(0, 232, 248, 0.35),
+        0 6px 0 rgba(0, 0, 0, 0.8);
+      border-radius: 6px;
+    }
+
+    /* Boutons rétro tactiles avec relief arcade */
+    .nes-btn {
+      font-family: 'Press Start 2P', monospace;
+      border: 3px solid #f8f8f8;
+      box-shadow: 0 4px 0 #000000, inset 0 2px 0 rgba(255,255,255,0.28);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+    }
+    .nes-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .nes-btn:active:not(:disabled), .nes-btn.is-pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000000, inset 0 2px 0 rgba(255,255,255,0.18);
+    }
+    .nes-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    /* Effet de scanlines CRT discret */
+    .crt-overlay {
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    /* Animations rétro */
+    @keyframes blinkRetro {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.35; }
+    }
+    .animate-blink {
+      animation: blinkRetro 1s steps(1) infinite;
+    }
+
+    @keyframes pulseTurbo {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(248,184,0,0.6), 0 4px 0 #000; }
+      50% { transform: scale(1.04); box-shadow: 0 0 22px rgba(255,90,0,0.95), 0 4px 0 #000; }
+    }
+    .turbo-ready {
+      animation: pulseTurbo 0.65s infinite;
+    }
+
+    @keyframes titleGlow {
+      0%, 100% { text-shadow: 4px 4px 0 #b81d00, -2px -2px 0 #000; }
+      50% { text-shadow: 4px 4px 0 #d85800, 0 0 16px rgba(248,184,0,0.65); }
+    }
+    .title-nes {
+      animation: titleGlow 1.8s ease-in-out infinite;
+    }
+
+    /* Boutons tactiles arcade multi-touch */
+    .touch-pad-btn {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      border: 3px solid rgba(255,255,255,0.85);
+      border-radius: 12px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.8), inset 0 3px 0 rgba(255,255,255,0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.04s, background-color 0.04s;
+    }
+    .touch-pad-btn.active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.8);
+      filter: brightness(1.25);
+    }
+
+    /* Barre de défilement rétro fine dans les modales */
+    .retro-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .retro-scroll::-webkit-scrollbar-track {
+      background: #0b0d14;
+    }
+    .retro-scroll::-webkit-scrollbar-thumb {
+      background: #f8b800;
+      border-radius: 3px;
+    }
+
+    /* Barres de niveau façon LED dans le Speed Shop */
+    .stat-pip {
+      width: 14px;
+      height: 12px;
+      border: 2px solid #000;
+      border-radius: 2px;
+      background: #232a3c;
+    }
+    .stat-pip.filled {
+      background: linear-gradient(180deg, #ffe048 0%, #f89800 100%);
+      box-shadow: 0 0 6px rgba(248,184,0,0.65);
+    }
+    .stat-pip.maxed {
+      background: linear-gradient(180deg, #58ff88 0%, #00b840 100%);
+      box-shadow: 0 0 6px rgba(0,224,96,0.65);
+    }
+
+    .no-touch-action {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden select-none">
+
+  <!-- ===================== BARRE HUD SUPÉRIEURE STYLE NES ===================== -->
+  <header id="hudBar" class="shrink-0 w-full bg-[#090c14] border-b-4 border-[#f8f8f8] px-2 py-1.5 sm:px-3 sm:py-2 z-20">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[9px] sm:text-[11px] leading-none">
+      <!-- Bloc gauche : Position, Tour, Nom du circuit -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="hudRank" class="px-2 py-1 rounded bg-[#0058d8] border-2 border-white text-white font-bold min-w-[44px] text-center shadow">
+          1ER
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[#a0b0d0] text-[7px] sm:text-[8px]">TOUR</span>
+          <span id="hudLap" class="text-[#f8f8f8]">1/3</span>
+        </div>
+        <div class="hidden md:flex flex-col gap-0.5 pl-2 border-l-2 border-[#2a334a]">
+          <span class="text-[#a0b0d0] text-[7px] sm:text-[8px]">STADE</span>
+          <span id="hudTrackName" class="text-[#f8d858] truncate max-w-[160px]">TERRE ROUGE</span>
+        </div>
+      </div>
+
+      <!-- Bloc centre : Nitro cliquable, Turbo Star, Malus, Argent, Chrono, Maths -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="hudNitroBtn" type="button" title="Déclencher le Turbo Maths (E ou Entrée)"
+          class="nes-btn bg-[#d85800] text-white px-2 py-1 text-[9px] sm:text-[10px] flex items-center gap-1 no-touch-action">
+          <span class="text-[#ffe838]">N</span>
+          <span id="hudNitroCount">x2</span>
+          <span class="hidden sm:inline text-[7px] opacity-90">[E]</span>
+        </button>
+
+        <div id="hudTurboBadge" class="hidden px-1.5 py-1 rounded bg-[#a85800] border-2 border-[#ffe838] text-[#fff890] text-[8px] sm:text-[9px] animate-blink">
+          ★ <span id="hudTurboTime">2.0</span>s
+        </div>
+
+        <div id="hudPenaltyBadge" title="Malus de vitesse dû aux multiplications ratées à la course précédente"
+          class="hidden px-1.5 py-1 rounded bg-[#781818] border-2 border-[#ff6868] text-[#ffd0d0] text-[8px] sm:text-[9px]">
+          ⚠ -<span id="hudPenaltyPct">0</span>%
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[#a0b0d0] text-[7px] sm:text-[8px]">CASH</span>
+          <span id="hudCash" class="text-[#58f878]">$0</span>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[#a0b0d0] text-[7px] sm:text-[8px]">TEMPS</span>
+          <span id="hudTimer" class="text-white">00:00.0</span>
+        </div>
+
+        <div class="hidden sm:flex flex-col gap-0.5 pl-2 border-l-2 border-[#2a334a]">
+          <span class="text-[#a0b0d0] text-[7px] sm:text-[8px]">MATHS</span>
+          <span id="hudMath" class="text-[#48e8ff]">0/0</span>
+        </div>
+      </div>
+
+      <!-- Bloc droite : Contrôles audio, tactiles, pause -->
+      <div class="flex items-center gap-1.5">
+        <button id="btnToggleTouch" type="button" title="Afficher/Masquer les boutons tactiles"
+          class="nes-btn bg-[#25304a] text-white px-2 py-1 text-[8px] sm:text-[9px] no-touch-action">
+          PAD
+        </button>
+        <button id="btnToggleMusic" type="button" title="Musique chiptune"
+          class="nes-btn bg-[#25304a] text-[#f8d858] px-2 py-1 text-[8px] sm:text-[9px] no-touch-action">
+          ♪
+        </button>
+        <button id="btnToggleMute" type="button" title="Couper/Activer le son"
+          class="nes-btn bg-[#25304a] text-white px-2 py-1 text-[8px] sm:text-[9px] no-touch-action">
+          SON
+        </button>
+        <button id="btnPause" type="button" title="Pause (Échap ou P)"
+          class="nes-btn bg-[#782020] text-white px-2 py-1 text-[8px] sm:text-[9px] no-touch-action">
+          II
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== ZONE DE JEU CENTRALE ===================== -->
+  <main id="stageContainer" class="relative flex-1 min-h-0 w-full flex items-center justify-center p-1 sm:p-2 overflow-hidden">
+    <!-- Cadre du Canvas 480x288 maintenu au ratio 5:3 -->
+    <div id="canvasWrapper" class="relative flex items-center justify-center border-4 border-[#30384f] rounded-md shadow-[0_0_32px_rgba(0,0,0,0.85)] bg-black overflow-hidden">
+      <canvas id="gameCanvas" width="480" height="288" class="pixel-canvas"></canvas>
+      <div id="crtLayer" class="crt-overlay absolute inset-0"></div>
+
+      <!-- ===== POP-UP EXPRESS : DÉFI TURBO MATHÉMATIQUE ===== -->
+      <div id="mathPopup" class="hidden absolute left-1/2 -translate-x-1/2 top-2 sm:top-3 w-[94%] max-w-[380px] z-30 nes-box-cyan p-2.5 sm:p-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[#ffe838] text-[9px] sm:text-[10px]">⚡ TURBO MATHS !</span>
+          <span id="mathDiffBadge" class="text-[7px] sm:text-[8px] px-1.5 py-0.5 rounded bg-[#004488] text-[#88e8ff] border border-[#00e8f8]">MOYEN</span>
+        </div>
+        <!-- Barre de temps restant (ralenti actif) -->
+        <div class="w-full h-2 bg-[#080c14] border border-[#3a4e68] rounded-sm overflow-hidden mb-2">
+          <div id="mathTimerBar" class="h-full bg-gradient-to-r from-[#00e8f8] via-[#ffe838] to-[#ff3820] w-full transition-none"></div>
+        </div>
+        <!-- Question multiplication -->
+        <div id="mathQuestionText" class="text-center text-white text-[18px] sm:text-[22px] tracking-wider py-1 mb-2 drop-shadow-[2px_2px_0_#000]">
+          7 × 8 = ?
+        </div>
+        <!-- 4 choix rapides (cliquables ou touches 1, 2, 3, 4) -->
+        <div id="mathChoices" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2"></div>
+        <div class="text-center text-[7px] text-[#98c8e8] mt-1.5">
+          CLIQUE OU TAPE [1] [2] [3] [4]
+        </div>
+      </div>
+
+      <!-- ===== FLASH DE FEEDBACK RAPIDE (BONNE / MAUVAISE RÉPONSE) ===== -->
+      <div id="mathFeedbackBanner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded border-4 text-[10px] sm:text-[12px] pointer-events-none shadow-lg">
+      </div>
+    </div>
+
+    <!-- ===================== ÉCRAN : MENU PRINCIPAL ===================== -->
+    <section id="screenMenu" class="fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/55 backdrop-blur-[1px]">
+      <div class="nes-box w-full max-w-[660px] max-h-[94dvh] overflow-y-auto retro-scroll p-3 sm:p-5 text-center">
+        <div class="inline-block bg-[#d82800] text-white text-[8px] sm:text-[9px] px-2.5 py-1 rounded border-2 border-white mb-2">
+          ÉDITION CHAMPIONNAT 8-BIT
+        </div>
+
+        <h1 class="title-nes text-[#f8d820] text-[20px] sm:text-[30px] leading-tight tracking-wide mb-1">
+          SUPER NITRO<br />MATHS
+        </h1>
+        <p class="text-[8px] sm:text-[9px] text-[#98e0ff] mb-3">
+          ARÈNE 4X4 RÉTRO &amp; MULTIPLICATIONS TURBO
+        </p>
+
+        <!-- Sélecteur de difficulté mathématique -->
+        <div class="bg-[#090d18] border-2 border-[#304060] rounded p-2.5 mb-3">
+          <div class="text-[8px] sm:text-[9px] text-[#f8b800] mb-2">NIVEAU DES TABLES</div>
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <button type="button" data-diff="easy" class="diff-btn nes-btn py-2 px-1 text-[8px] sm:text-[9px] bg-[#203048] text-white">
+              FACILE<br /><span class="text-[7px] text-[#98f8a8]">1 à 5</span>
+            </button>
+            <button type="button" data-diff="medium" class="diff-btn nes-btn py-2 px-1 text-[8px] sm:text-[9px] bg-[#203048] text-white">
+              MOYEN<br /><span class="text-[7px] text-[#ffe078]">1 à 10</span>
+            </button>
+            <button type="button" data-diff="hard" class="diff-btn nes-btn py-2 px-1 text-[8px] sm:text-[9px] bg-[#203048] text-white">
+              DIFFICILE<br /><span class="text-[7px] text-[#ff9888]">6 à 12</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sélecteur des 20 circuits -->
+        <div class="bg-[#090d18] border-2 border-[#304060] rounded p-2.5 mb-3">
+          <div class="flex items-center justify-between text-[8px] sm:text-[9px] mb-2">
+            <span class="text-[#f8b800]">20 CIRCUITS (CHAMPIONNAT)</span>
+            <span id="menuUnlockedLabel" class="text-[#78e8ff]">20/20</span>
+          </div>
+          <div id="menuTrackGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[164px] overflow-y-auto retro-scroll pr-1"></div>
+        </div>
+
+        <!-- Statistiques globales sauvegardées -->
+        <div class="grid grid-cols-3 gap-1.5 text-[7px] sm:text-[8px] mb-3">
+          <div class="bg-[#151c2e] border-2 border-[#2a3856] rounded p-1.5">
+            <div class="text-[#8aa0c8] mb-0.5">BANQUE</div>
+            <div id="menuBankCash" class="text-[#58f878]">$0</div>
+          </div>
+          <div class="bg-[#151c2e] border-2 border-[#2a3856] rounded p-1.5">
+            <div class="text-[#8aa0c8] mb-0.5">MATHS OK</div>
+            <div id="menuMathTotal" class="text-[#48e8ff]">0</div>
+          </div>
+          <div class="bg-[#151c2e] border-2 border-[#2a3856] rounded p-1.5">
+            <div class="text-[#8aa0c8] mb-0.5">PRÉCISION</div>
+            <div id="menuMathAcc" class="text-[#ffe068]">0%</div>
+          </div>
+        </div>
+
+        <!-- Boutons d'action principaux -->
+        <div class="flex flex-col sm:flex-row gap-2 justify-center items-stretch sm:items-center mb-2.5">
+          <button id="btnStartChamp" type="button" class="nes-btn flex-1 bg-[#e40028] text-white py-3 px-4 text-[11px] sm:text-[13px] animate-blink">
+            ▶ START COURSE
+          </button>
+          <button id="btnOpenShopFromMenu" type="button" class="nes-btn bg-[#d88800] text-white py-3 px-4 text-[9px] sm:text-[10px]">
+            🔧 SPEED SHOP
+          </button>
+        </div>
+
+        <!-- Aide commandes compacte & Reset -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[7px] text-[#9cb0d0] pt-1 border-t-2 border-[#232c42]">
+          <span>ESPACE / ↑ / W : AVANCER • ★ : AUTO-TURBO 2S • [E] MATHS</span>
+          <button id="btnAskResetSave" type="button" class="text-[#ff7878] hover:text-[#ffb0b0] underline cursor-pointer">
+            RÉINITIALISER
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ÉCRAN : PAUSE ===================== -->
+    <section id="screenPause" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/70">
+      <div class="nes-box w-full max-w-[380px] p-4 sm:p-5 text-center">
+        <h2 class="text-[#f8d820] text-[18px] mb-3">PAUSE</h2>
+        <p class="text-[8px] text-[#9cb0d0] leading-relaxed mb-4">
+          ESPACE / FLÈCHES / WASD : AVANCER<br />
+          GAUCHE / DROITE : TOURNER<br />
+          ★ ÉTOILE : AUTO-TURBO 2 SEC<br />
+          E / ENTRÉE : TURBO MATHS<br />
+          TOUCHES 1-4 : RÉPONDRE VITE<br />
+          ÉCHAP / P : PAUSE
+        </p>
+        <div class="flex flex-col gap-2.5">
+          <button id="btnResume" type="button" class="nes-btn bg-[#00a838] text-white py-2.5 text-[10px]">
+            ▶ REPRENDRE
+          </button>
+          <button id="btnRestartRace" type="button" class="nes-btn bg-[#0068d8] text-white py-2.5 text-[10px]">
+            ↻ RECOMMENCER
+          </button>
+          <button id="btnPauseToMenu" type="button" class="nes-btn bg-[#782020] text-white py-2.5 text-[10px]">
+            ⌂ MENU PRINCIPAL
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ÉCRAN : RÉSULTATS DE COURSE ===================== -->
+    <section id="screenResults" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/80">
+      <div class="nes-box-gold w-full max-w-[680px] max-h-[94dvh] overflow-y-auto retro-scroll p-3 sm:p-5 text-center">
+        <div id="resHeadline" class="text-[#ffe048] text-[16px] sm:text-[22px] mb-1">1RE PLACE !</div>
+        <div id="resTrackLabel" class="text-[8px] sm:text-[9px] text-[#98e0ff] mb-2.5">STADE DE TERRE ROUGE</div>
+
+        <!-- Classement complet de la course -->
+        <div class="bg-[#0b0f18] border-2 border-[#384460] rounded p-2 mb-2.5">
+          <div class="flex items-center justify-between text-[7px] sm:text-[8px] text-[#ffe048] mb-1.5 px-1">
+            <span>CLASSEMENT DE LA COURSE</span>
+            <span id="resRaceCounter" class="text-[#78e8ff]">COURSE 1/20</span>
+          </div>
+          <div class="grid grid-cols-[34px_1fr_56px_46px_38px_36px] gap-1 text-[6px] sm:text-[7px] text-[#889ec4] px-1.5 pb-1 border-b border-[#24304a] text-left">
+            <span>POS</span>
+            <span>PILOTE</span>
+            <span class="text-right">TEMPS</span>
+            <span class="text-right">ÉCART</span>
+            <span class="text-right">SACS</span>
+            <span class="text-right">PTS</span>
+          </div>
+          <div id="resStandings" class="text-[7px] sm:text-[8px] space-y-1 mt-1"></div>
+        </div>
+
+        <!-- Classement général du championnat après chaque course -->
+        <div class="bg-[#0e1422] border-2 border-[#d89800] rounded p-2 mb-2.5">
+          <div class="flex items-center justify-between text-[7px] sm:text-[8px] text-[#ffe048] mb-1.5 px-1">
+            <span>🏆 CLASSEMENT GÉNÉRAL</span>
+            <span class="text-[#a8c4e8]">PTS CUMULÉS</span>
+          </div>
+          <div class="grid grid-cols-[34px_1fr_52px_58px] gap-1 text-[6px] sm:text-[7px] text-[#889ec4] px-1.5 pb-1 border-b border-[#343c52] text-left">
+            <span>POS</span>
+            <span>PILOTE</span>
+            <span class="text-right">VICT.</span>
+            <span class="text-right">TOTAL</span>
+          </div>
+          <div id="resOverallStandings" class="text-[7px] sm:text-[8px] space-y-1 mt-1"></div>
+        </div>
+
+        <!-- Détail des gains -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[7px] sm:text-[8px] mb-2.5">
+          <div class="bg-[#181f30] border-2 border-[#304060] rounded p-1.5">
+            <div class="text-[#9cb0d0]">PODIUM</div>
+            <div id="resPodiumCash" class="text-[#ffe068] mt-0.5">$0</div>
+          </div>
+          <div class="bg-[#181f30] border-2 border-[#304060] rounded p-1.5">
+            <div class="text-[#9cb0d0]">SACS ($)</div>
+            <div id="resBagCash" class="text-[#58f878] mt-0.5">$0</div>
+          </div>
+          <div class="bg-[#181f30] border-2 border-[#304060] rounded p-1.5">
+            <div class="text-[#9cb0d0]">BONUS MATH</div>
+            <div id="resMathCash" class="text-[#48e8ff] mt-0.5">$0</div>
+          </div>
+          <div class="bg-[#14301c] border-2 border-[#48e868] rounded p-1.5">
+            <div class="text-[#b8f8c0]">TOTAL</div>
+            <div id="resTotalCash" class="text-white mt-0.5">$0</div>
+          </div>
+        </div>
+
+        <!-- Bilan Calcul Mental -->
+        <div class="bg-[#0c1a28] border-2 border-[#00a8d8] rounded p-2 mb-2.5 text-left">
+          <div class="flex items-center justify-between text-[8px] sm:text-[9px] mb-1">
+            <span class="text-[#48e8ff]">BILAN MATHS (COURSE)</span>
+            <span id="resMathScore" class="text-white">0/0 (0%)</span>
+          </div>
+          <div id="resMathMissed" class="text-[7px] sm:text-[8px] text-[#ffb8a8] leading-relaxed">
+            Parfait ! Aucune erreur !
+          </div>
+          <div id="resNextRaceStatus" class="text-[7px] sm:text-[8px] text-[#ffe078] mt-1.5 pt-1.5 border-t border-[#1e3c58]"></div>
+        </div>
+
+        <div id="resUnlockNotice" class="hidden bg-[#1e3a18] border-2 border-[#58f878] text-[#b8ffc8] text-[8px] sm:text-[9px] p-2 rounded mb-2.5"></div>
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-2">
+          <button id="btnResultsBonusCash" type="button" class="nes-btn w-full bg-[#e09800] text-[#121008] py-2.5 px-3 text-[9px] sm:text-[11px] turbo-ready">
+            💰 RÉCOLTE CASH EN MATHS (×4)
+          </button>
+          <div class="flex flex-col sm:flex-row gap-2 justify-center">
+            <button id="btnResultsToShop" type="button" class="nes-btn flex-1 bg-[#255498] text-white py-2.5 px-3 text-[8px] sm:text-[9px]">
+              🔧 SPEED SHOP (MOTEUR / TURBO)
+            </button>
+            <button id="btnResultsNext" type="button" class="nes-btn flex-1 bg-[#00a838] text-white py-2.5 px-3 text-[8px] sm:text-[9px]">
+              ▶ COURSE SUIVANTE
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ÉCRAN : RÉCOLTE CASH MATHS POST-COURSE ===================== -->
+    <section id="screenBonusMaths" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/84">
+      <div class="nes-box-cyan w-full max-w-[600px] max-h-[94dvh] overflow-y-auto retro-scroll p-3 sm:p-5 text-center">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="text-left">
+            <h2 class="text-[#ffe048] text-[12px] sm:text-[16px]">💰 RÉCOLTE CASH MATHS</h2>
+            <p class="text-[7px] text-[#98e0ff] mt-0.5">RÉPONDS JUSTE POUR ROULER SUR LES BILLETS !</p>
+          </div>
+          <div class="bg-[#0e2618] border-2 border-[#58f878] px-2.5 py-1 rounded text-right">
+            <div class="text-[6px] sm:text-[7px] text-[#98e8a8]">RÉCOLTÉ</div>
+            <div id="bonusCashEarned" class="text-[#58f878] text-[10px] sm:text-[12px]">+$0</div>
+          </div>
+        </div>
+
+        <!-- Piste de sprint pixel art où le 4x4 bleu ramasse les sacs d'argent -->
+        <div class="bg-[#080c14] border-2 border-[#3a5274] rounded p-1.5 mb-2.5">
+          <canvas id="bonusCanvas" width="320" height="72" class="pixel-canvas w-full h-auto rounded-sm"></canvas>
+          <div class="flex items-center justify-between px-1 mt-1.5">
+            <span id="bonusProgressLabel" class="text-[7px] sm:text-[8px] text-[#78e8ff]">SPRINT 1/4</span>
+            <div id="bonusPips" class="flex gap-1.5"></div>
+            <span id="bonusBankLabel" class="text-[7px] sm:text-[8px] text-[#ffe068]">BANQUE : $0</span>
+          </div>
+        </div>
+
+        <!-- Zone question active -->
+        <div id="bonusQuestionArea">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <span id="bonusStreakBadge" class="hidden text-[7px] sm:text-[8px] px-2 py-0.5 rounded bg-[#784800] border border-[#ffe838] text-[#fff088]">
+              🔥 SÉRIE x2
+            </span>
+          </div>
+          <div id="bonusQuestionText" class="text-white text-[22px] sm:text-[28px] tracking-wider py-1.5 drop-shadow-[2px_2px_0_#000]">
+            7 × 8 = ?
+          </div>
+          <div id="bonusChoices" class="grid grid-cols-2 sm:grid-cols-4 gap-2 my-2.5"></div>
+          <div id="bonusFeedback" class="min-h-[18px] text-[8px] sm:text-[9px] text-[#98e0ff] mb-2">
+            CLIQUE OU TAPE [1] [2] [3] [4]
+          </div>
+          <button id="btnBonusBackResults" type="button" class="nes-btn bg-[#2c3852] text-[#c8d4e8] py-1.5 px-3 text-[7px] sm:text-[8px]">
+            ← RETOUR CLASSEMENT
+          </button>
+        </div>
+
+        <!-- Zone bilan à la fin des multiplications -->
+        <div id="bonusSummaryArea" class="hidden bg-[#0e2030] border-2 border-[#58f878] rounded p-3 mt-1">
+          <div id="bonusSummaryTitle" class="text-[#ffe048] text-[13px] sm:text-[16px] mb-1.5">
+            MOISSON TERMINÉE !
+          </div>
+          <div id="bonusSummaryStats" class="text-[8px] sm:text-[9px] text-[#d8ffe0] leading-relaxed mb-3"></div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button id="btnBonusToShop" type="button" class="nes-btn flex-1 bg-[#d88800] text-white py-2.5 px-3 text-[8px] sm:text-[10px]">
+              🔧 ACHETER MOTEUR / TURBO
+            </button>
+            <button id="btnBonusNextRace" type="button" class="nes-btn flex-1 bg-[#00a838] text-white py-2.5 px-3 text-[8px] sm:text-[10px]">
+              ▶ COURSE SUIVANTE
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ÉCRAN : SPEED SHOP (GARAGE NES) ===================== -->
+    <section id="screenShop" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/82">
+      <div class="nes-box w-full max-w-[660px] max-h-[94dvh] overflow-y-auto retro-scroll p-3 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-3 border-b-4 border-[#303c58]">
+          <div>
+            <h2 class="text-[#f8d820] text-[15px] sm:text-[20px]">SPEED SHOP</h2>
+            <p class="text-[7px] sm:text-[8px] text-[#9cb0d0] mt-0.5">AMÉLIORE TON 4X4 BLEU !</p>
+          </div>
+          <div class="bg-[#0e2618] border-2 border-[#58f878] px-3 py-1.5 rounded text-right">
+            <div class="text-[7px] text-[#98e8a8]">BUDGET</div>
+            <div id="shopCashDisplay" class="text-[#58f878] text-[12px] sm:text-[14px]">$0</div>
+          </div>
+        </div>
+
+        <div id="shopPenaltyBanner" class="hidden bg-[#4c1218] border-2 border-[#ff5858] text-[#ffd4d4] text-[7px] sm:text-[8px] rounded p-2 mb-3 text-center"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-[170px_1fr] gap-3 mb-3">
+          <!-- Camion bleu qui tourne en vitrine -->
+          <div class="bg-[#090d16] border-2 border-[#2a3854] rounded p-3 flex flex-col items-center justify-center">
+            <canvas id="shopTruckCanvas" width="72" height="72" class="pixel-canvas w-[120px] h-[120px]"></canvas>
+            <div class="text-[#48a8ff] text-[9px] mt-1">NITRO BLUE #1</div>
+            <div id="shopNextTrackInfo" class="text-[7px] text-[#ffe078] mt-2 text-center leading-relaxed"></div>
+          </div>
+
+          <!-- 4 caractéristiques améliorables jusqu'au niveau 5 -->
+          <div id="shopUpgradesList" class="space-y-2"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 justify-between">
+          <button id="btnShopBackMenu" type="button" class="nes-btn bg-[#3a4868] text-white py-2.5 px-4 text-[9px]">
+            ⌂ MENU
+          </button>
+          <button id="btnShopLaunchRace" type="button" class="nes-btn flex-1 bg-[#e40028] text-white py-2.5 px-4 text-[10px] sm:text-[11px]">
+            ▶ LANCER LA COURSE
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ÉCRAN : FIN DE CHAMPIONNAT ===================== -->
+    <section id="screenChampion" class="hidden fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/85">
+      <div class="nes-box-gold w-full max-w-[580px] max-h-[94dvh] overflow-y-auto retro-scroll p-4 sm:p-6 text-center">
+        <div class="flex justify-center mb-2">
+          <svg width="64" height="64" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+            <rect x="4" y="1" width="8" height="2" fill="#ffe848"/>
+            <rect x="2" y="2" width="12" height="5" fill="#f8b800"/>
+            <rect x="1" y="3" width="2" height="3" fill="#d88800"/>
+            <rect x="13" y="3" width="2" height="3" fill="#d88800"/>
+            <rect x="4" y="7" width="8" height="2" fill="#d88800"/>
+            <rect x="6" y="9" width="4" height="3" fill="#f8b800"/>
+            <rect x="4" y="12" width="8" height="2" fill="#f8b800"/>
+            <rect x="3" y="14" width="10" height="1" fill="#885800"/>
+            <rect x="5" y="3" width="2" height="3" fill="#fff8a8"/>
+          </svg>
+        </div>
+        <h2 id="champTitle" class="text-[#ffe048] text-[18px] sm:text-[22px] mb-1">CHAMPION !</h2>
+        <p class="text-[8px] sm:text-[9px] text-[#98e0ff] mb-3">TOURNOI DES 20 STADES TERMINÉ</p>
+
+        <div id="champStandings" class="bg-[#0b0f18] border-2 border-[#384460] rounded p-2.5 mb-3 text-[8px] sm:text-[9px] space-y-1.5"></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[7px] sm:text-[8px] mb-4">
+          <div class="bg-[#151c2e] border-2 border-[#304060] rounded p-2">
+            <div class="text-[#9cb0d0]">GAINS TOTAUX</div>
+            <div id="champCash" class="text-[#58f878] mt-1">$0</div>
+          </div>
+          <div class="bg-[#151c2e] border-2 border-[#304060] rounded p-2">
+            <div class="text-[#9cb0d0]">MATHS RÉUSSIS</div>
+            <div id="champMath" class="text-[#48e8ff] mt-1">0/0</div>
+          </div>
+          <div class="bg-[#151c2e] border-2 border-[#304060] rounded p-2 col-span-2 sm:col-span-1">
+            <div class="text-[#9cb0d0]">PRÉCISION</div>
+            <div id="champAcc" class="text-[#ffe068] mt-1">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 justify-center">
+          <button id="btnChampShop" type="button" class="nes-btn flex-1 bg-[#d88800] text-white py-2.5 px-3 text-[9px] sm:text-[10px]">
+            🔧 SPEED SHOP
+          </button>
+          <button id="btnChampRestart" type="button" class="nes-btn flex-1 bg-[#00a838] text-white py-2.5 px-3 text-[9px] sm:text-[10px]">
+            ★ NOUVEAU CHAMPIONNAT
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MODALE CONFIRMATION RESET (SANS confirm()) ===================== -->
+    <section id="screenResetConfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/80">
+      <div class="nes-box w-full max-w-[360px] p-4 text-center">
+        <h3 class="text-[#ff6868] text-[12px] mb-2">EFFACER LA SAUVEGARDE ?</h3>
+        <p class="text-[8px] text-[#c8d4e8] leading-relaxed mb-4">
+          Argent, améliorations, records et statistiques seront remis à zéro.
+        </p>
+        <div class="flex gap-2 justify-center">
+          <button id="btnCancelReset" type="button" class="nes-btn flex-1 bg-[#3a4868] text-white py-2 text-[9px]">
+            ANNULER
+          </button>
+          <button id="btnConfirmReset" type="button" class="nes-btn flex-1 bg-[#c81818] text-white py-2 text-[9px]">
+            EFFACER
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== CONTRÔLES TACTILES (MOBILE / OPTIONNEL) ===================== -->
+  <footer id="touchControls" class="hidden shrink-0 w-full bg-[#090c14]/95 border-t-4 border-[#28324a] px-3 py-2 z-20">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-4">
+      <!-- Direction gauche / droite -->
+      <div class="flex items-center gap-3">
+        <button id="tBtnLeft" type="button" class="touch-pad-btn bg-[#24324c] text-white w-16 h-14 text-[20px]">◀</button>
+        <button id="tBtnRight" type="button" class="touch-pad-btn bg-[#24324c] text-white w-16 h-14 text-[20px]">▶</button>
+      </div>
+      <!-- Turbo + Frein + Accélérateur -->
+      <div class="flex items-center gap-2.5">
+        <button id="tBtnTurbo" type="button" class="touch-pad-btn bg-[#d85800] text-[#ffe838] w-14 h-14 text-[10px] font-bold flex-col leading-tight">
+          <span>N</span>
+          <span class="text-[7px] text-white">TURBO</span>
+        </button>
+        <button id="tBtnBrake" type="button" class="touch-pad-btn bg-[#8c1824] text-white w-14 h-14 text-[14px]">▼</button>
+        <button id="tBtnGas" type="button" class="touch-pad-btn bg-[#008c30] text-white w-16 h-14 text-[18px]">▲</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+     * 1. CONSTANTES GLOBALES, AMÉLIORATIONS & CONFIGURATION DES 20 STADES
+     * ===================================================================== */
+    const LOGICAL_W = 480;
+    const LOGICAL_H = 288;
+    const LAPS_PER_RACE = 3;
+    const MATH_TIMEOUT_SEC = 8.5;
+    const STAR_TURBO_DURATION = 2.0;
+    const MATH_MISS_PENALTY_STEP = 0.06; // -6 % de vitesse par erreur à la course suivante
+    const MAX_MATH_MISS_PENALTY = 0.30;  // Malus plafonné à -30 %
+
+    const PODIUM_CASH = [14000, 9000, 5500, 3000];
+    const POINTS_BY_RANK = [10, 6, 3, 1];
+    const UPGRADE_COSTS = [12000, 24000, 46000, 78000];
+
+    const SURF_OFF = 0;
+    const SURF_ROAD = 1;
+    const SURF_MUD = 2;
+    const SURF_RAMP = 3;
+
+    const UPGRADE_META = [
+      { key: 'engine', name: 'MOTEUR',    icon: '⚡', color: '#ffe048', desc: 'Vitesse de pointe max' },
+      { key: 'tires',  name: 'PNEUS',     icon: '◎',  color: '#58f878', desc: 'Accél. et grip dans la boue' },
+      { key: 'shocks', name: 'SUSPENS.',  icon: '⏦',  color: '#48e8ff', desc: 'Atterrissages après les bosses' },
+      { key: 'turbo',  name: 'NITRO',     icon: '★',  color: '#ff9038', desc: 'Durée & puissance du Turbo' }
+    ];
+
+    const TRUCK_DEFS = [
+      { id: 0, name: 'BLEU #1',  body: '#1878ff', shade: '#083c98', cab: '#48b8ff', stripe: '#f8f8f8', trim: '#ffe838' },
+      { id: 1, name: 'ROUGE #2', body: '#e82028', shade: '#880810', cab: '#ff6868', stripe: '#f8f8f8', trim: '#ffe048' },
+      { id: 2, name: 'JAUNE #3', body: '#f8c800', shade: '#986c00', cab: '#fff068', stripe: '#181818', trim: '#ffffff' },
+      { id: 3, name: 'VERT #4',  body: '#18c848', shade: '#086820', cab: '#68f888', stripe: '#f8f8f8', trim: '#ffe838' }
+    ];
+
+    // 20 circuits distincts (coordonnées base 400×240 mises à l'échelle par TrackEngine.load)
+    const TRACKS = [
+      {
+        name: 'STADE DE TERRE ROUGE', shortName: 'TERRE ROUGE', width: 42, grip: 4.5, aiSkill: 0.88,
+        outerBg: '#5a321e', infield: '#486028', curbA: '#e42028', curbB: '#f8f8f8',
+        dirt: '#c46838', dirtShade: '#8c4420', mud: '#4c3018', mudEdge: '#784824',
+        crowd: ['#e42028', '#ffe038', '#48a8ff'],
+        muds: [0.34, 0.72], ramps: [0.18, 0.56],
+        points: [[200,180],[295,180],[338,148],[338,88],[295,58],[115,58],[62,88],[62,148],[115,180]]
+      },
+      {
+        name: 'CANYON POUSSIÉREUX', shortName: 'CANYON', width: 40, grip: 4.2, aiSkill: 0.90,
+        outerBg: '#784420', infield: '#985c2c', curbA: '#f8a800', curbB: '#382010',
+        dirt: '#d89048', dirtShade: '#9c6028', mud: '#583818', mudEdge: '#805224',
+        crowd: ['#f8a800', '#e43828', '#f8f8f8'],
+        muds: [0.28, 0.62], ramps: [0.16, 0.48, 0.82],
+        points: [[200,180],[295,180],[340,145],[336,78],[280,54],[200,82],[120,54],[64,80],[60,148],[110,180]]
+      },
+      {
+        name: 'BOUE DU BAYOU', shortName: 'BAYOU', width: 40, grip: 3.5, aiSkill: 0.91,
+        outerBg: '#1c3c24', infield: '#163020', curbA: '#88c828', curbB: '#283818',
+        dirt: '#7c6238', dirtShade: '#503c20', mud: '#2e2c18', mudEdge: '#4c4624',
+        crowd: ['#88e848', '#ffe038', '#48c8a8'],
+        muds: [0.22, 0.46, 0.68, 0.84], ramps: [0.34, 0.58],
+        points: [[195,180],[285,180],[338,150],[325,105],[340,68],[275,54],[210,84],[140,56],[68,78],[62,132],[105,180]]
+      },
+      {
+        name: 'PISTE DE GLACE', shortName: 'GLACE', width: 42, grip: 2.15, aiSkill: 0.92,
+        outerBg: '#b8d8f0', infield: '#88b8d8', curbA: '#0088ff', curbB: '#f8f8f8',
+        dirt: '#d8f0ff', dirtShade: '#88b8d8', mud: '#2868a8', mudEdge: '#5898d0',
+        crowd: ['#0088ff', '#ff4868', '#f8f8f8'],
+        muds: [0.30, 0.66], ramps: [0.20, 0.50, 0.78],
+        points: [[205,182],[300,182],[342,144],[338,82],[285,54],[125,54],[62,84],[60,146],[115,182]]
+      },
+      {
+        name: 'DUNES DU SAHARA', shortName: 'SAHARA', width: 42, grip: 3.8, aiSkill: 0.93,
+        outerBg: '#b88038', infield: '#d09848', curbA: '#ff7818', curbB: '#fff0c8',
+        dirt: '#e8c068', dirtShade: '#b08838', mud: '#886028', mudEdge: '#b08038',
+        crowd: ['#ffe048', '#e43828', '#00a8d8'],
+        muds: [0.38, 0.75], ramps: [0.15, 0.45, 0.68],
+        points: [[190,180],[280,180],[336,158],[342,96],[298,56],[175,64],[95,54],[58,92],[66,156],[118,180]]
+      },
+      {
+        name: 'CALDEIRA DE LAVE', shortName: 'LAVE', width: 39, grip: 4.3, aiSkill: 0.94,
+        outerBg: '#281010', infield: '#481410', curbA: '#ff4800', curbB: '#ffe038',
+        dirt: '#584440', dirtShade: '#342420', mud: '#d83800', mudEdge: '#ff7800',
+        crowd: ['#ff6800', '#ffe038', '#f8f8f8'],
+        muds: [0.32, 0.64], ramps: [0.22, 0.54, 0.80],
+        points: [[200,180],[290,180],[340,130],[310,64],[220,54],[150,76],[90,58],[58,108],[82,164],[128,180]]
+      },
+      {
+        name: 'FORÊT SAUVAGE', shortName: 'FORÊT', width: 39, grip: 4.0, aiSkill: 0.95,
+        outerBg: '#184018', infield: '#285820', curbA: '#d88838', curbB: '#f8f8d8',
+        dirt: '#986c44', dirtShade: '#644428', mud: '#342414', mudEdge: '#543c24',
+        crowd: ['#58e858', '#ffe048', '#ff6848'],
+        muds: [0.25, 0.55, 0.80], ramps: [0.16, 0.44, 0.72],
+        points: [[195,180],[285,180],[340,152],[338,94],[288,54],[225,84],[170,56],[86,64],[58,112],[80,166],[125,180]]
+      },
+      {
+        name: 'LAGON CORAIL', shortName: 'LAGON', width: 41, grip: 4.1, aiSkill: 0.96,
+        outerBg: '#087898', infield: '#1898b0', curbA: '#ff6878', curbB: '#f8f8f8',
+        dirt: '#e8d098', dirtShade: '#b8a068', mud: '#086888', mudEdge: '#2898b8',
+        crowd: ['#ff6888', '#ffe848', '#58f8d8'],
+        muds: [0.30, 0.58, 0.78], ramps: [0.18, 0.46, 0.70],
+        points: [[200,182],[290,182],[342,140],[332,76],[250,54],[145,54],[64,84],[58,144],[112,182]]
+      },
+      {
+        name: 'NUIT NÉON 84', shortName: 'NÉON 84', width: 40, grip: 5.1, aiSkill: 0.97,
+        outerBg: '#100c24', infield: '#181434', curbA: '#ff28b8', curbB: '#00f0ff',
+        dirt: '#2e344c', dirtShade: '#1c2030', mud: '#401868', mudEdge: '#9828d8',
+        crowd: ['#00f0ff', '#ff28b8', '#ffe838'],
+        muds: [0.36, 0.74], ramps: [0.22, 0.56],
+        points: [[200,182],[308,182],[338,162],[338,76],[308,56],[92,56],[62,76],[62,162],[92,182]]
+      },
+      {
+        name: 'CARRIÈRE DE GRANIT', shortName: 'CARRIÈRE', width: 39, grip: 4.4, aiSkill: 0.98,
+        outerBg: '#484c54', infield: '#5e626c', curbA: '#ffe038', curbB: '#181818',
+        dirt: '#8c8c90', dirtShade: '#585860', mud: '#3c4048', mudEdge: '#5c606c',
+        crowd: ['#ffe038', '#ff6838', '#f8f8f8'],
+        muds: [0.28, 0.60], ramps: [0.16, 0.42, 0.76],
+        points: [[200,180],[298,180],[342,148],[328,74],[248,54],[172,72],[104,54],[60,92],[66,154],[118,180]]
+      },
+      {
+        name: 'VALLÉE D\'AUTOMNE', shortName: 'AUTOMNE', width: 40, grip: 4.1, aiSkill: 0.99,
+        outerBg: '#683018', infield: '#884818', curbA: '#f88818', curbB: '#f8e8b8',
+        dirt: '#b07040', dirtShade: '#7c4c28', mud: '#4c2c14', mudEdge: '#784820',
+        crowd: ['#f88818', '#ffe048', '#d82828'],
+        muds: [0.30, 0.56, 0.80], ramps: [0.20, 0.48, 0.74],
+        points: [[195,180],[288,180],[338,146],[326,80],[262,54],[198,78],[132,54],[66,82],[60,148],[114,180]]
+      },
+      {
+        name: 'SAVANE BRÛLANTE', shortName: 'SAVANE', width: 42, grip: 4.3, aiSkill: 1.00,
+        outerBg: '#786020', infield: '#987c28', curbA: '#c83818', curbB: '#ffe078',
+        dirt: '#d0a854', dirtShade: '#987838', mud: '#5c441c', mudEdge: '#806028',
+        crowd: ['#ffe048', '#e45828', '#58e868'],
+        muds: [0.35, 0.70], ramps: [0.18, 0.50, 0.80],
+        points: [[200,182],[304,182],[342,142],[338,80],[282,54],[124,54],[62,80],[60,144],[110,182]]
+      },
+      {
+        name: 'MARAIS TOXIQUE', shortName: 'TOXIQUE', width: 39, grip: 3.4, aiSkill: 1.01,
+        outerBg: '#1c2818', infield: '#283c18', curbA: '#88ff28', curbB: '#281838',
+        dirt: '#645c44', dirtShade: '#403828', mud: '#48c820', mudEdge: '#2c7818',
+        crowd: ['#88ff28', '#d848ff', '#ffe838'],
+        muds: [0.22, 0.48, 0.70, 0.86], ramps: [0.34, 0.62],
+        points: [[200,180],[292,180],[340,148],[334,84],[266,54],[192,84],[120,56],[62,88],[66,152],[118,180]]
+      },
+      {
+        name: 'CRATÈRE DE MARS', shortName: 'MARS', width: 40, grip: 3.9, aiSkill: 1.02,
+        outerBg: '#682018', infield: '#882c20', curbA: '#ff6848', curbB: '#f8d8c8',
+        dirt: '#c85038', dirtShade: '#882c20', mud: '#581814', mudEdge: '#7c2820',
+        crowd: ['#f8f8f8', '#48e8ff', '#ffe048'],
+        muds: [0.26, 0.64], ramps: [0.16, 0.46, 0.78],
+        points: [[200,182],[288,182],[336,144],[334,88],[280,54],[120,54],[66,88],[64,144],[112,182]]
+      },
+      {
+        name: 'COL ALPIN', shortName: 'COL ALPIN', width: 39, grip: 2.5, aiSkill: 1.03,
+        outerBg: '#385068', infield: '#c8e0f0', curbA: '#e42828', curbB: '#f8f8f8',
+        dirt: '#d0e0ec', dirtShade: '#88a8c0', mud: '#3c5c78', mudEdge: '#6088a8',
+        crowd: ['#e42828', '#ffe838', '#48c8ff'],
+        muds: [0.28, 0.54, 0.76], ramps: [0.18, 0.42, 0.68],
+        points: [[200,182],[292,182],[340,152],[338,86],[286,54],[224,80],[158,54],[84,68],[60,126],[96,174],[136,182]]
+      },
+      {
+        name: 'DOCKS DU PORT', shortName: 'DOCKS', width: 39, grip: 4.8, aiSkill: 1.04,
+        outerBg: '#183858', infield: '#384858', curbA: '#ff9800', curbB: '#20242c',
+        dirt: '#68707c', dirtShade: '#404854', mud: '#1c4468', mudEdge: '#306490',
+        crowd: ['#ff9800', '#48e8ff', '#f8f8f8'],
+        muds: [0.32, 0.66], ramps: [0.20, 0.52, 0.80],
+        points: [[200,182],[312,182],[340,156],[340,78],[308,54],[170,54],[126,74],[78,56],[60,88],[60,156],[98,182]]
+      },
+      {
+        name: 'OASIS NOCTURNE', shortName: 'OASIS', width: 40, grip: 4.0, aiSkill: 1.05,
+        outerBg: '#141830', infield: '#184038', curbA: '#00d8a8', curbB: '#ffe078',
+        dirt: '#9c7848', dirtShade: '#684c28', mud: '#14585c', mudEdge: '#288488',
+        crowd: ['#00f0c8', '#ffe848', '#ff68a8'],
+        muds: [0.28, 0.58, 0.80], ramps: [0.18, 0.48, 0.72],
+        points: [[200,180],[288,180],[338,144],[330,78],[266,54],[144,54],[68,78],[62,140],[112,180]]
+      },
+      {
+        name: 'CIRCUIT FOUDRE', shortName: 'FOUDRE', width: 40, grip: 4.9, aiSkill: 1.055,
+        outerBg: '#1c2038', infield: '#283050', curbA: '#ffe838', curbB: '#0088ff',
+        dirt: '#545c7c', dirtShade: '#343c54', mud: '#283868', mudEdge: '#4860a0',
+        crowd: ['#ffe838', '#48e8ff', '#ff4868'],
+        muds: [0.34, 0.68], ramps: [0.16, 0.44, 0.76],
+        points: [[200,182],[300,182],[344,148],[336,92],[276,66],[200,52],[124,66],[64,92],[56,148],[100,182]]
+      },
+      {
+        name: 'GROTTE CRISTAUX', shortName: 'CRISTAUX', width: 39, grip: 3.3, aiSkill: 1.06,
+        outerBg: '#201430', infield: '#301c48', curbA: '#c848ff', curbB: '#68f8ff',
+        dirt: '#58446c', dirtShade: '#382848', mud: '#3c1c68', mudEdge: '#7838a8',
+        crowd: ['#68f8ff', '#e068ff', '#ffe848'],
+        muds: [0.24, 0.56, 0.78], ramps: [0.20, 0.48, 0.72],
+        points: [[200,182],[296,182],[340,136],[322,68],[254,54],[198,82],[142,54],[72,72],[58,136],[106,182]]
+      },
+      {
+        name: 'ARÈNE ROYALE', shortName: 'ARÈNE ROYALE', width: 41, grip: 4.5, aiSkill: 1.07,
+        outerBg: '#281438', infield: '#184828', curbA: '#ffe038', curbB: '#e40028',
+        dirt: '#b87838', dirtShade: '#7c4c20', mud: '#3c2818', mudEdge: '#684424',
+        crowd: ['#ffe038', '#ff3838', '#48d8ff'],
+        muds: [0.26, 0.52, 0.76], ramps: [0.16, 0.40, 0.64, 0.84],
+        points: [[200,182],[302,182],[342,150],[336,80],[282,54],[200,76],[118,54],[64,80],[58,150],[102,182]]
+      }
+    ];
+
+    /* =====================================================================
+     * 2. SAUVEGARDE AUTOMATIQUE (localStorage)
+     * ===================================================================== */
+    const SaveManager = {
+      key: 'super_nitro_maths_save_v1',
+      data: {
+        cash: 0,
+        upgrades: { engine: 1, tires: 1, shocks: 1, turbo: 1 },
+        bestTimes: {},
+        totalCorrect: 0,
+        totalAttempted: 0,
+        difficulty: 'medium'
+      },
+
+      defaultData() {
+        return {
+          cash: 0,
+          upgrades: { engine: 1, tires: 1, shocks: 1, turbo: 1 },
+          bestTimes: {},
+          totalCorrect: 0,
+          totalAttempted: 0,
+          difficulty: 'medium'
+        };
+      },
+
+      load() {
+        try {
+          const raw = window.localStorage.getItem(this.key);
+          if (!raw) {
+            this.data = this.defaultData();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          const def = this.defaultData();
+          this.data = {
+            cash: Number.isFinite(parsed.cash) ? Math.max(0, Math.floor(parsed.cash)) : def.cash,
+            upgrades: {
+              engine: Math.min(5, Math.max(1, parseInt(parsed.upgrades?.engine, 10) || 1)),
+              tires:  Math.min(5, Math.max(1, parseInt(parsed.upgrades?.tires, 10) || 1)),
+              shocks: Math.min(5, Math.max(1, parseInt(parsed.upgrades?.shocks, 10) || 1)),
+              turbo:  Math.min(5, Math.max(1, parseInt(parsed.upgrades?.turbo, 10) || 1))
+            },
+            bestTimes: (parsed.bestTimes && typeof parsed.bestTimes === 'object') ? parsed.bestTimes : {},
+            totalCorrect: Math.max(0, parseInt(parsed.totalCorrect, 10) || 0),
+            totalAttempted: Math.max(0, parseInt(parsed.totalAttempted, 10) || 0),
+            difficulty: ['easy', 'medium', 'hard'].includes(parsed.difficulty) ? parsed.difficulty : 'medium'
+          };
+        } catch (err) {
+          this.data = this.defaultData();
+        }
+      },
+
+      save() {
+        try {
+          window.localStorage.setItem(this.key, JSON.stringify(this.data));
+        } catch (err) {
+          // Ignore les restrictions localStorage (mode navigation privée / iframe)
+        }
+      },
+
+      reset() {
+        this.data = this.defaultData();
+        this.save();
+      }
+    };
+
+    /* =====================================================================
+     * 3. MOTEUR AUDIO CHIPTUNE 8-BIT (Web Audio API sans fichiers externes)
+     * ===================================================================== */
+    const AudioEngine = {
+      ctx: null,
+      muted: false,
+      musicEnabled: true,
+      engineOsc: null,
+      engineGain: null,
+      musicTimer: null,
+      musicStep: 0,
+      melody: [
+        262, 330, 392, 523, 392, 330, 294, 349,
+        440, 392, 330, 262, 294, 247, 262, 0,
+        330, 392, 440, 523, 587, 523, 440, 392,
+        349, 440, 523, 440, 392, 330, 294, 0
+      ],
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+
+            // Oscillateur continu pour le vrombissement du moteur rétro
+            this.engineOsc = this.ctx.createOscillator();
+            this.engineGain = this.ctx.createGain();
+            this.engineOsc.type = 'sawtooth';
+            this.engineOsc.frequency.value = 60;
+            this.engineGain.gain.value = 0;
+            this.engineOsc.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+            this.engineOsc.start();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (!this.musicTimer) {
+            this.musicTimer = setInterval(() => this.tickMusic(), 155);
+          }
+        } catch (err) {
+          // Ignore les navigateurs sans Web Audio API
+        }
+      },
+
+      setMuted(val) {
+        this.muted = !!val;
+        if (this.muted && this.engineGain && this.ctx) {
+          this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+        }
+      },
+
+      setMusicEnabled(val) {
+        this.musicEnabled = !!val;
+      },
+
+      tickMusic() {
+        if (!this.ctx || this.muted || !this.musicEnabled || this.ctx.state !== 'running') return;
+        if (gameState.paused || gameState.phase !== 'RACING' || gameState.countdown > 0) return;
+        const f = this.melody[this.musicStep % this.melody.length];
+        this.musicStep++;
+        if (f > 0) {
+          this.tone(f, 0.11, 'square', 0.025, f * 0.98);
+        }
+        if (this.musicStep % 2 === 1) {
+          this.tone(f > 0 ? f * 0.5 : 131, 0.09, 'triangle', 0.03, 98);
+        }
+      },
+
+      tone(freq, dur = 0.1, type = 'square', vol = 0.08, endFreq = null) {
+        if (!this.ctx || this.muted) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(Math.max(40, freq), now);
+          if (endFreq && endFreq > 0) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        } catch (err) {}
+      },
+
+      noise(dur = 0.1, vol = 0.06) {
+        if (!this.ctx || this.muted) return;
+        try {
+          const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const gain = this.ctx.createGain();
+          const now = this.ctx.currentTime;
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        } catch (err) {}
+      },
+
+      updateEngineSound(active, speedRatio, airborne, turbo) {
+        if (!this.ctx || !this.engineOsc || !this.engineGain) return;
+        const now = this.ctx.currentTime;
+        if (!active || this.muted) {
+          this.engineGain.gain.setTargetAtTime(0, now, 0.04);
+          return;
+        }
+        const baseFreq = 58 + speedRatio * 95 + (airborne ? 28 : 0) + (turbo ? 65 : 0);
+        const vol = turbo ? 0.048 : 0.028 + speedRatio * 0.018;
+        this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.04);
+        this.engineGain.gain.setTargetAtTime(vol, now, 0.04);
+      },
+
+      sfxCountdown(isGo) {
+        if (isGo) this.tone(880, 0.28, 'square', 0.1, 1175);
+        else this.tone(440, 0.14, 'square', 0.08, 420);
+      },
+      sfxJump() { this.tone(180, 0.18, 'triangle', 0.09, 520); },
+      sfxBump() { this.noise(0.09, 0.08); this.tone(110, 0.08, 'square', 0.06, 55); },
+      sfxLap() {
+        this.tone(523, 0.09, 'square', 0.07);
+        setTimeout(() => this.tone(659, 0.09, 'square', 0.07), 85);
+        setTimeout(() => this.tone(784, 0.16, 'square', 0.08), 170);
+      },
+      sfxPickupMoney() {
+        this.tone(988, 0.06, 'square', 0.07);
+        setTimeout(() => this.tone(1319, 0.12, 'square', 0.07), 55);
+      },
+      sfxPickupNitro() {
+        this.tone(523, 0.07, 'triangle', 0.08, 1046);
+      },
+      sfxStarTurbo() {
+        this.tone(587, 0.07, 'square', 0.08, 1175);
+        setTimeout(() => this.tone(880, 0.14, 'sawtooth', 0.07, 1760), 65);
+      },
+      sfxMathCorrect() {
+        this.tone(523, 0.08, 'square', 0.08);
+        setTimeout(() => this.tone(659, 0.08, 'square', 0.08), 70);
+        setTimeout(() => this.tone(784, 0.08, 'square', 0.08), 140);
+        setTimeout(() => this.tone(1046, 0.22, 'square', 0.09), 210);
+      },
+      sfxMathWrong() {
+        this.tone(210, 0.15, 'sawtooth', 0.09, 120);
+        setTimeout(() => this.tone(140, 0.22, 'sawtooth', 0.09, 85), 110);
+      },
+      sfxBuy() {
+        this.tone(659, 0.06, 'square', 0.07);
+        setTimeout(() => this.tone(880, 0.06, 'square', 0.07), 60);
+        setTimeout(() => this.tone(1319, 0.15, 'square', 0.08), 120);
+      },
+      sfxFinish(isWin) {
+        const notes = isWin ? [523, 659, 784, 1046, 784, 1046] : [392, 349, 330, 294];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.tone(n, i === notes.length - 1 ? 0.32 : 0.11, 'square', 0.09), i * 110);
+        });
+      }
+    };
+
+    /* =====================================================================
+     * 4. GÉNÉRATEUR DE SPRITES PIXEL ART 3/4 (4 camions × 24 angles)
+     * ===================================================================== */
+    const SpriteEngine = {
+      ANGLES: 24,
+      SIZE: 24,
+      cache: [],
+
+      buildAll() {
+        this.cache = TRUCK_DEFS.map((def) => {
+          const list = [];
+          for (let i = 0; i < this.ANGLES; i++) {
+            const ang = (i / this.ANGLES) * Math.PI * 2;
+            const c = document.createElement('canvas');
+            c.width = this.SIZE;
+            c.height = this.SIZE;
+            const g = c.getContext('2d');
+            g.imageSmoothingEnabled = false;
+
+            const drawLayer = (offsetY, drawFn) => {
+              g.save();
+              g.translate(12, 12 - offsetY);
+              g.rotate(ang);
+              drawFn(g);
+              g.restore();
+            };
+
+            // Couche 0 : 4 gros pneus cramponnés Monster Truck
+            drawLayer(0, (ctx) => {
+              ctx.fillStyle = '#0c0c10';
+              ctx.fillRect(-7, -7, 5, 3);
+              ctx.fillRect(2, -7, 5, 3);
+              ctx.fillRect(-7, 4, 5, 3);
+              ctx.fillRect(2, 4, 5, 3);
+              ctx.fillStyle = '#383c48';
+              ctx.fillRect(-6, -6, 3, 1);
+              ctx.fillRect(3, -6, 3, 1);
+              ctx.fillRect(-6, 5, 3, 1);
+              ctx.fillRect(3, 5, 3, 1);
+            });
+
+            // Couche 1 : Châssis inférieur et pare-chocs
+            drawLayer(1, (ctx) => {
+              ctx.fillStyle = '#080a10';
+              ctx.fillRect(-8, -5, 16, 10);
+              ctx.fillStyle = def.shade;
+              ctx.fillRect(-7, -4, 14, 8);
+              ctx.fillStyle = '#c8d0dc';
+              ctx.fillRect(7, -4, 1, 8);
+            });
+
+            // Couche 2 : Carrosserie principale + phares + bande racing
+            drawLayer(2.2, (ctx) => {
+              ctx.fillStyle = def.body;
+              ctx.fillRect(-7, -4, 14, 8);
+              ctx.fillStyle = def.stripe;
+              ctx.fillRect(-7, -1, 14, 2);
+              // Phares avant
+              ctx.fillStyle = '#fff898';
+              ctx.fillRect(6, -3, 1, 2);
+              ctx.fillRect(6, 1, 1, 2);
+              // Feux arrière rouges
+              ctx.fillStyle = '#ff2828';
+              ctx.fillRect(-7, -3, 1, 2);
+              ctx.fillRect(-7, 1, 1, 2);
+              // Benne sombre arrière
+              ctx.fillStyle = '#181c28';
+              ctx.fillRect(-6, -3, 5, 6);
+            });
+
+            // Couche 3.4 : Cabine surélevée + pare-brise + arceau
+            drawLayer(3.4, (ctx) => {
+              ctx.fillStyle = def.body;
+              ctx.fillRect(-1, -3.5, 5, 7);
+              // Pare-brise cyan brillant
+              ctx.fillStyle = '#88f0ff';
+              ctx.fillRect(3, -3, 1.5, 6);
+              // Arceau de benne
+              ctx.fillStyle = '#e0e8f0';
+              ctx.fillRect(-2, -3.5, 1, 7);
+            });
+
+            // Couche 4.6 : Toit & gyrophare / rampe lumineuse
+            drawLayer(4.6, (ctx) => {
+              ctx.fillStyle = def.cab;
+              ctx.fillRect(-0.5, -3, 3.5, 6);
+              ctx.fillStyle = def.trim;
+              ctx.fillRect(0.5, -2, 1.5, 4);
+            });
+
+            list.push(c);
+          }
+          return list;
+        });
+      },
+
+      getSprite(truckId, angle) {
+        const list = this.cache[truckId] || this.cache[0];
+        if (!list) return null;
+        const twoPi = Math.PI * 2;
+        const norm = ((angle % twoPi) + twoPi) % twoPi;
+        const idx = Math.round((norm / twoPi) * this.ANGLES) % this.ANGLES;
+        return list[idx];
+      }
+    };
+
+    /* =====================================================================
+     * 5. MOTEUR DE CIRCUITS (Canvas hors-écran, surfaceMap & traces pneus)
+     * ===================================================================== */
+    const TrackEngine = {
+      bgCanvas: null,
+      skidCanvas: null,
+      skidCtx: null,
+      surfaceMap: new Uint8Array(LOGICAL_W * LOGICAL_H),
+      spline: [],
+      mudZones: [],
+      rampZones: [],
+      crowdSeeds: [],
+      current: null,
+
+      init() {
+        this.bgCanvas = document.createElement('canvas');
+        this.bgCanvas.width = LOGICAL_W;
+        this.bgCanvas.height = LOGICAL_H;
+
+        this.skidCanvas = document.createElement('canvas');
+        this.skidCanvas.width = LOGICAL_W;
+        this.skidCanvas.height = LOGICAL_H;
+        this.skidCtx = this.skidCanvas.getContext('2d');
+        this.skidCtx.imageSmoothingEnabled = false;
+
+        // Public animé dans les gradins haut et bas
+        this.crowdSeeds = [];
+        for (let x = 16; x < LOGICAL_W - 18; x += 9) {
+          this.crowdSeeds.push({ x, y: 7 + (x % 3) * 2, colorIdx: (x * 7) % 3, phase: Math.random() * Math.PI * 2 });
+          this.crowdSeeds.push({ x: x + 3, y: LOGICAL_H - 12 + (x % 2) * 3, colorIdx: (x * 13) % 3, phase: Math.random() * Math.PI * 2 });
+        }
+      },
+
+      clearSkids() {
+        if (this.skidCtx) {
+          this.skidCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+        }
+      },
+
+      addSkid(x, y, color) {
+        if (!this.skidCtx) return;
+        this.skidCtx.fillStyle = color;
+        this.skidCtx.fillRect(Math.round(x), Math.round(y), 2, 2);
+      },
+
+      load(track) {
+        this.current = track;
+        this.clearSkids();
+        // Pistes allongées (~25 %) et légèrement élargies pour doubler et déraper sans se bloquer
+        const renderedW = Math.round((track.width || 40) * 1.18);
+        track.renderedWidth = renderedW;
+        const scaledPts = track.points.map(([x, y]) => [
+          Math.round((x - 200) * 1.26 + LOGICAL_W / 2),
+          Math.round((y - 120) * 1.20 + LOGICAL_H / 2)
+        ]);
+        this.spline = this.buildSpline(scaledPts, 180);
+        this.surfaceMap.fill(SURF_OFF);
+
+        this.mudZones = (track.muds || []).map((t) => {
+          const i = Math.floor(t * this.spline.length) % this.spline.length;
+          return { x: this.spline[i].x, y: this.spline[i].y, r: 19, angle: this.spline[i].angle };
+        });
+
+        this.rampZones = (track.ramps || []).map((t) => {
+          const i = Math.floor(t * this.spline.length) % this.spline.length;
+          return { x: this.spline[i].x, y: this.spline[i].y, r: 14, angle: this.spline[i].angle };
+        });
+
+        // Remplissage rapide de surfaceMap (route, boue, tremplin)
+        const halfW = renderedW / 2;
+        for (let y = 0; y < LOGICAL_H; y++) {
+          for (let x = 0; x < LOGICAL_W; x++) {
+            let minD2 = 1e9;
+            for (let i = 0; i < this.spline.length; i += 2) {
+              const dx = x - this.spline[i].x;
+              const dy = y - this.spline[i].y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < minD2) minD2 = d2;
+            }
+            if (minD2 <= halfW * halfW) {
+              this.surfaceMap[y * LOGICAL_W + x] = SURF_ROAD;
+            }
+          }
+        }
+        // Flaques de boue
+        this.mudZones.forEach((m) => {
+          const r2 = m.r * m.r;
+          for (let y = Math.max(0, Math.floor(m.y - m.r)); y <= Math.min(LOGICAL_H - 1, Math.ceil(m.y + m.r)); y++) {
+            for (let x = Math.max(0, Math.floor(m.x - m.r)); x <= Math.min(LOGICAL_W - 1, Math.ceil(m.x + m.r)); x++) {
+              const dx = x - m.x;
+              const dy = y - m.y;
+              if (dx * dx + dy * dy <= r2) {
+                this.surfaceMap[y * LOGICAL_W + x] = SURF_MUD;
+              }
+            }
+          }
+        });
+        // Tremplins
+        this.rampZones.forEach((rp) => {
+          const r2 = rp.r * rp.r;
+          for (let y = Math.max(0, Math.floor(rp.y - rp.r)); y <= Math.min(LOGICAL_H - 1, Math.ceil(rp.y + rp.r)); y++) {
+            for (let x = Math.max(0, Math.floor(rp.x - rp.r)); x <= Math.min(LOGICAL_W - 1, Math.ceil(rp.x + rp.r)); x++) {
+              const dx = x - rp.x;
+              const dy = y - rp.y;
+              if (dx * dx + dy * dy <= r2) {
+                this.surfaceMap[y * LOGICAL_W + x] = SURF_RAMP;
+              }
+            }
+          }
+        });
+
+        this.renderBackgroundCanvas(track);
+      },
+
+      buildSpline(pts, samples) {
+        const n = pts.length;
+        const out = [];
+        for (let i = 0; i < samples; i++) {
+          const u = (i / samples) * n;
+          const idx = Math.floor(u);
+          const t = u - idx;
+          const p0 = pts[(idx - 1 + n) % n];
+          const p1 = pts[idx % n];
+          const p2 = pts[(idx + 1) % n];
+          const p3 = pts[(idx + 2) % n];
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+          const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+          out.push({ x, y, angle: 0 });
+        }
+        for (let i = 0; i < samples; i++) {
+          const a = out[i];
+          const b = out[(i + 1) % samples];
+          a.angle = Math.atan2(b.y - a.y, b.x - a.x);
+        }
+        return out;
+      },
+
+      renderBackgroundCanvas(track) {
+        const g = this.bgCanvas.getContext('2d');
+        g.imageSmoothingEnabled = false;
+
+        // Fond stade + gradins haut & bas
+        g.fillStyle = track.outerBg;
+        g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Texture pixels terre extérieure
+        g.fillStyle = 'rgba(0,0,0,0.14)';
+        for (let y = 18; y < LOGICAL_H - 18; y += 6) {
+          for (let x = 14; x < LOGICAL_W - 14; x += 8) {
+            if (((x * 7 + y * 13) % 5) === 0) g.fillRect(x, y, 2, 2);
+          }
+        }
+
+        // Gradins sombres en haut et en bas
+        g.fillStyle = '#181c28';
+        g.fillRect(0, 0, LOGICAL_W, 18);
+        g.fillRect(0, LOGICAL_H - 18, LOGICAL_W, 18);
+        g.fillStyle = '#2d3548';
+        g.fillRect(0, 15, LOGICAL_W, 3);
+        g.fillRect(0, LOGICAL_H - 18, LOGICAL_W, 3);
+
+        // Murets latéraux du stade
+        g.fillStyle = '#d8dce4';
+        g.fillRect(10, 18, LOGICAL_W - 20, 2);
+        g.fillRect(10, LOGICAL_H - 20, LOGICAL_W - 20, 2);
+        g.fillRect(10, 18, 2, LOGICAL_H - 36);
+        g.fillRect(LOGICAL_W - 12, 18, 2, LOGICAL_H - 36);
+
+        const tracePath = () => {
+          g.beginPath();
+          g.moveTo(this.spline[0].x, this.spline[0].y);
+          for (let i = 1; i < this.spline.length; i++) g.lineTo(this.spline[i].x, this.spline[i].y);
+          g.closePath();
+        };
+
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+
+        // Terre-plein central clôturé (interdit de rouler au milieu)
+        tracePath();
+        g.fillStyle = track.infield || track.outerBg;
+        g.fill();
+        g.save();
+        tracePath();
+        g.clip();
+        g.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let iy = 24; iy < LOGICAL_H - 24; iy += 8) {
+          for (let ix = 24; ix < LOGICAL_W - 24; ix += 10) {
+            if (((ix * 3 + iy * 7) % 5) === 0) g.fillRect(ix, iy, 3, 2);
+          }
+        }
+        g.restore();
+
+        // Bordure extérieure et intérieure (rails noirs + vibreurs rayés style NES)
+        const w = track.renderedWidth || track.width || 46;
+        tracePath();
+        g.strokeStyle = '#12141c';
+        g.lineWidth = w + 14;
+        g.stroke();
+
+        tracePath();
+        g.strokeStyle = track.curbA;
+        g.lineWidth = w + 10;
+        g.stroke();
+
+        tracePath();
+        g.setLineDash([8, 8]);
+        g.strokeStyle = track.curbB;
+        g.lineWidth = w + 10;
+        g.stroke();
+        g.setLineDash([]);
+
+        // Ombre du rebord
+        tracePath();
+        g.strokeStyle = track.dirtShade;
+        g.lineWidth = w + 2;
+        g.stroke();
+
+        // Surface principale de terre battue
+        tracePath();
+        g.strokeStyle = track.dirt;
+        g.lineWidth = w - 2;
+        g.stroke();
+
+        // Granulation rétro sur la piste
+        for (let i = 0; i < this.spline.length; i++) {
+          const p = this.spline[i];
+          const jx = ((i * 19) % 15) - 7;
+          const jy = ((i * 29) % 15) - 7;
+          g.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.06)';
+          g.fillRect(Math.round(p.x + jx), Math.round(p.y + jy), 3, 2);
+        }
+
+        // Ligne centrale discrète en pointillés
+        tracePath();
+        g.setLineDash([5, 11]);
+        g.strokeStyle = 'rgba(255,255,255,0.16)';
+        g.lineWidth = 1;
+        g.stroke();
+        g.setLineDash([]);
+
+        // Flèches directionnelles peintes sur la piste (indiquent toujours le bon sens)
+        for (let i = 10; i < this.spline.length; i += 18) {
+          const p = this.spline[i];
+          g.save();
+          g.translate(Math.round(p.x), Math.round(p.y));
+          g.rotate(p.angle);
+          g.fillStyle = 'rgba(255,255,255,0.28)';
+          g.beginPath();
+          g.moveTo(5, 0);
+          g.lineTo(-3, -5);
+          g.lineTo(-1, 0);
+          g.lineTo(-3, 5);
+          g.closePath();
+          g.fill();
+          g.restore();
+        }
+
+        // Flaques de boue / eau
+        this.mudZones.forEach((m) => {
+          g.fillStyle = m.r ? track.mudEdge : '#555';
+          g.beginPath();
+          g.ellipse(m.x, m.y, m.r, m.r * 0.78, m.angle, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = track.mud;
+          g.beginPath();
+          g.ellipse(m.x, m.y, m.r * 0.8, m.r * 0.58, m.angle, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.18)';
+          g.fillRect(Math.round(m.x - 5), Math.round(m.y - 3), 5, 2);
+        });
+
+        // Bosses / tremplins rayés jaune/noir
+        this.rampZones.forEach((rp) => {
+          g.save();
+          g.translate(rp.x, rp.y);
+          g.rotate(rp.angle);
+          g.fillStyle = '#000000';
+          g.fillRect(-11, -12, 22, 24);
+          g.fillStyle = '#9c6820';
+          g.fillRect(-10, -11, 20, 22);
+          for (let sx = -8; sx <= 6; sx += 5) {
+            g.fillStyle = '#ffe038';
+            g.fillRect(sx, -10, 3, 20);
+          }
+          g.fillStyle = '#fff8b8';
+          g.fillRect(7, -11, 3, 22);
+          g.restore();
+        });
+
+        // Damier de départ / arrivée au point spline[0]
+        const s0 = this.spline[0];
+        g.save();
+        g.translate(s0.x, s0.y);
+        g.rotate(s0.angle);
+        const halfW = Math.floor(w / 2);
+        for (let row = -halfW; row < halfW; row += 4) {
+          for (let col = -4; col < 4; col += 4) {
+            g.fillStyle = ((Math.floor((row + halfW) / 4) + Math.floor((col + 4) / 4)) % 2 === 0) ? '#f8f8f8' : '#181818';
+            g.fillRect(col, row, 4, 4);
+          }
+        }
+        g.restore();
+      },
+
+      querySurface(x, y) {
+        const ix = Math.max(0, Math.min(LOGICAL_W - 1, Math.round(x)));
+        const iy = Math.max(0, Math.min(LOGICAL_H - 1, Math.round(y)));
+        return this.surfaceMap[iy * LOGICAL_W + ix];
+      },
+
+      nearestSpline(x, y) {
+        let best = 0;
+        let bestD2 = 1e9;
+        for (let i = 0; i < this.spline.length; i++) {
+          const dx = x - this.spline[i].x;
+          const dy = y - this.spline[i].y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = i;
+          }
+        }
+        return { idx: best, dist: Math.sqrt(bestD2), point: this.spline[best] };
+      },
+
+      nearestSegment(x, y) {
+        const sp = this.spline;
+        const n = sp.length;
+        let bestIdx = 0;
+        let bestPx = sp[0].x;
+        let bestPy = sp[0].y;
+        let bestD2 = 1e9;
+        let bestAngle = sp[0].angle;
+        for (let i = 0; i < n; i++) {
+          const a = sp[i];
+          const b = sp[(i + 1) % n];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2));
+          const px = a.x + t * dx;
+          const py = a.y + t * dy;
+          const d2 = (x - px) * (x - px) + (y - py) * (y - py);
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            bestIdx = i;
+            bestPx = px;
+            bestPy = py;
+            bestAngle = a.angle;
+          }
+        }
+        return { idx: bestIdx, px: bestPx, py: bestPy, dist: Math.sqrt(bestD2), angle: bestAngle };
+      }
+    };
+
+    /* =====================================================================
+     * 6. GESTION DES ENTRÉES (Clavier AZERTY/QWERTY/Espace + Tactile)
+     * ===================================================================== */
+    const input = {
+      up: false,
+      down: false,
+      left: false,
+      right: false
+    };
+
+    /* =====================================================================
+     * 7. MOTEUR DE CALCUL MENTAL EN COURSE (TURBO MATHS)
+     * ===================================================================== */
+    const mathEngine = {
+      active: false,
+      timer: 0,
+      a: 0,
+      b: 0,
+      answer: 0,
+      choices: [],
+      raceCorrect: 0,
+      raceAttempted: 0,
+      raceMathCash: 0,
+      missedList: [],
+      feedbackTimeout: null,
+
+      resetRace() {
+        this.active = false;
+        this.timer = 0;
+        this.raceCorrect = 0;
+        this.raceAttempted = 0;
+        this.raceMathCash = 0;
+        this.missedList = [];
+        document.getElementById('mathPopup').classList.add('hidden');
+      },
+
+      generateQuestion() {
+        const diff = SaveManager.data.difficulty;
+        let min = 1, max = 10;
+        if (diff === 'easy') { min = 1; max = 5; }
+        else if (diff === 'hard') { min = 6; max = 12; }
+
+        const a = min + Math.floor(Math.random() * (max - min + 1));
+        const b = min + Math.floor(Math.random() * (max - min + 1));
+        const answer = a * b;
+
+        const set = new Set([answer]);
+        let guard = 0;
+        while (set.size < 4 && guard < 80) {
+          guard++;
+          const strategy = Math.random();
+          let cand;
+          if (strategy < 0.35) cand = answer + a * (Math.random() < 0.5 ? 1 : -1);
+          else if (strategy < 0.7) cand = answer + b * (Math.random() < 0.5 ? 1 : -1);
+          else cand = answer + (Math.floor(Math.random() * 9) - 4);
+          if (cand > 0 && cand !== answer) set.add(cand);
+        }
+        const choices = Array.from(set);
+        for (let i = choices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = choices[i]; choices[i] = choices[j]; choices[j] = tmp;
+        }
+        return { a, b, answer, choices };
+      },
+
+      tryTrigger() {
+        if (gameState.phase !== 'RACING' || gameState.paused || gameState.attractMode || gameState.countdown > 0) return;
+        if (this.active) return;
+        const player = gameState.trucks[0];
+        if (!player || player.finished || player.nitro <= 0) {
+          if (player && player.nitro <= 0) {
+            showFeedbackBanner('PAS DE NITRO [N] !', false);
+          }
+          return;
+        }
+
+        AudioEngine.init();
+        const q = this.generateQuestion();
+        this.a = q.a;
+        this.b = q.b;
+        this.answer = q.answer;
+        this.choices = q.choices;
+        this.timer = MATH_TIMEOUT_SEC;
+        this.active = true;
+
+        const diffMap = { easy: 'FACILE', medium: 'MOYEN', hard: 'DIFFICILE' };
+        document.getElementById('mathDiffBadge').textContent = diffMap[SaveManager.data.difficulty] || 'MOYEN';
+        document.getElementById('mathQuestionText').textContent = `${this.a} × ${this.b} = ?`;
+
+        const wrap = document.getElementById('mathChoices');
+        wrap.innerHTML = '';
+        this.choices.forEach((val, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nes-btn bg-[#1e3456] hover:bg-[#2a4a78] text-white py-2 text-[11px] sm:text-[13px] no-touch-action';
+          btn.innerHTML = `<span class="text-[#ffe068] text-[7px] mr-1">${idx + 1}:</span>${val}`;
+          btn.addEventListener('click', () => this.submitChoice(val));
+          wrap.appendChild(btn);
+        });
+
+        document.getElementById('mathTimerBar').style.width = '100%';
+        document.getElementById('mathPopup').classList.remove('hidden');
+      },
+
+      update(dt) {
+        if (!this.active) return;
+        this.timer -= dt;
+        const pct = Math.max(0, (this.timer / MATH_TIMEOUT_SEC) * 100);
+        document.getElementById('mathTimerBar').style.width = `${pct}%`;
+        if (this.timer <= 0) {
+          this.submitChoice(null);
+        }
+      },
+
+      submitChoice(val) {
+        if (!this.active) return;
+        this.active = false;
+        document.getElementById('mathPopup').classList.add('hidden');
+
+        const player = gameState.trucks[0];
+        if (!player) return;
+
+        player.nitro = Math.max(0, player.nitro - 1);
+        this.raceAttempted++;
+        SaveManager.data.totalAttempted++;
+        gameState.championshipMathTot++;
+
+        if (val === this.answer) {
+          this.raceCorrect++;
+          SaveManager.data.totalCorrect++;
+          gameState.championshipMathOk++;
+
+          // Déclenche le Boost Turbo (puissance rééquilibrée pour rester compétitif)
+          const turboLv = SaveManager.data.upgrades.turbo;
+          player.turboTimer = Math.max(player.turboTimer, STAR_TURBO_DURATION + (turboLv - 1) * 0.28);
+          player.spinTimer = 0;
+          player.flashTimer = 0.7;
+          const burst = 38 + turboLv * 9;
+          player.vx += Math.cos(player.angle) * burst;
+          player.vy += Math.sin(player.angle) * burst;
+
+          const diffReward = SaveManager.data.difficulty === 'hard' ? 4000 : (SaveManager.data.difficulty === 'medium' ? 2500 : 1500);
+          this.raceMathCash += diffReward;
+          SaveManager.data.cash += diffReward;
+          gameState.championshipTotalCash += diffReward;
+
+          gameState.screenShake = 4.5;
+          gameState.crowdExcite = 1.4;
+          spawnBurst(player.x, player.y, 18, ['#fff888', '#ff9800', '#ff2800'], 85);
+          spawnFloatingText(player.x, player.y - 16, `TURBO! +$${diffReward}`, '#ffe848');
+          showFeedbackBanner(`★ TURBO ! ${this.a}×${this.b}=${this.answer} (+$${diffReward})`, true);
+          AudioEngine.sfxMathCorrect();
+        } else {
+          this.missedList.push(`${this.a}×${this.b}=${this.answer}`);
+          gameState.pendingSpeedPenalty = this.missedList.length + bonusMath.missedCount;
+          player.preSpinAngle = player.angle;
+          player.spinTimer = 0.5;
+          player.flashTimer = 0.45;
+          gameState.screenShake = 3.0;
+          spawnBurst(player.x, player.y, 12, ['#9898a8', '#585868', '#ff4848'], 45);
+          spawnFloatingText(player.x, player.y - 14, `${this.a}×${this.b}=${this.answer}`, '#ff7878');
+          showFeedbackBanner(`✖ RATÉ ! ${this.a}×${this.b}=${this.answer} (-6% NEXT)`, false);
+          AudioEngine.sfxMathWrong();
+        }
+
+        SaveManager.save();
+        updateHUD();
+      }
+    };
+
+    function showFeedbackBanner(msg, good) {
+      const el = document.getElementById('mathFeedbackBanner');
+      el.textContent = msg;
+      el.className = good
+        ? 'absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded border-4 border-[#ffe838] bg-[#165824] text-[#f8ffbe] text-[9px] sm:text-[11px] pointer-events-none shadow-lg'
+        : 'absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded border-4 border-[#ff6868] bg-[#64161a] text-[#ffd8d8] text-[9px] sm:text-[11px] pointer-events-none shadow-lg';
+      if (mathEngine.feedbackTimeout) clearTimeout(mathEngine.feedbackTimeout);
+      mathEngine.feedbackTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 1500);
+    }
+
+    /* =====================================================================
+     * 8. MINI-JEU POST-COURSE : « RÉCOLTE CASH MATHS »
+     * ===================================================================== */
+    const bonusMath = {
+      active: false,
+      startedForRace: false,
+      finished: false,
+      locked: false,
+      advanceTimer: 0,
+      totalQuestions: 4,
+      currentIdx: 0,
+      correctCount: 0,
+      missedCount: 0,
+      streak: 0,
+      earnedTotal: 0,
+      results: [],
+      a: 0,
+      b: 0,
+      answer: 0,
+      choices: [],
+      truckX: 34,
+      targetTruckX: 34,
+      turboTimer: 0,
+      smokeTimer: 0,
+      bagGates: [],
+      particles: [],
+      floats: [],
+      canvas: null,
+      ctx: null,
+
+      init() {
+        this.canvas = document.getElementById('bonusCanvas');
+        if (this.canvas) {
+          this.ctx = this.canvas.getContext('2d');
+          this.ctx.imageSmoothingEnabled = false;
+        }
+      },
+
+      resetForRace() {
+        this.active = false;
+        this.startedForRace = false;
+        this.finished = false;
+        this.locked = false;
+        this.advanceTimer = 0;
+        this.currentIdx = 0;
+        this.correctCount = 0;
+        this.missedCount = 0;
+        this.streak = 0;
+        this.earnedTotal = 0;
+        this.results = [];
+        this.particles = [];
+        this.floats = [];
+        this.bagGates = [];
+      },
+
+      open() {
+        hideAllOverlays();
+        AudioEngine.init();
+        gameState.phase = 'BONUS_MATH';
+        this.active = true;
+        this.totalQuestions = Math.max(1, gameState.bonusQuestionsAllowed || 4);
+
+        if (this.finished || gameState.bonusMathDoneForRace) {
+          this.finished = true;
+          this.showSummary();
+        } else if (!this.startedForRace) {
+          this.startedForRace = true;
+          this.currentIdx = 0;
+          this.correctCount = 0;
+          this.missedCount = 0;
+          this.streak = 0;
+          this.earnedTotal = 0;
+          this.results = [];
+          this.locked = false;
+          this.advanceTimer = 0;
+          this.truckX = 34;
+          this.targetTruckX = 34;
+          this.turboTimer = 0;
+          this.smokeTimer = 0;
+          this.particles = [];
+          this.floats = [];
+          this.bagGates = [];
+          for (let i = 0; i < this.totalQuestions; i++) {
+            const gx = Math.round(52 + ((i + 1) / (this.totalQuestions + 1)) * 228);
+            this.bagGates.push({ x: gx, collected: false, missed: false });
+          }
+          document.getElementById('bonusQuestionArea').classList.remove('hidden');
+          document.getElementById('bonusSummaryArea').classList.add('hidden');
+          this.loadNextQuestion();
+        } else {
+          document.getElementById('bonusQuestionArea').classList.remove('hidden');
+          document.getElementById('bonusSummaryArea').classList.add('hidden');
+        }
+
+        this.updateUI();
+        document.getElementById('screenBonusMaths').classList.remove('hidden');
+      },
+
+      loadNextQuestion() {
+        const q = mathEngine.generateQuestion();
+        this.a = q.a;
+        this.b = q.b;
+        this.answer = q.answer;
+        this.choices = q.choices;
+        this.locked = false;
+
+        document.getElementById('bonusQuestionText').textContent = `${this.a} × ${this.b} = ?`;
+        const wrap = document.getElementById('bonusChoices');
+        wrap.innerHTML = '';
+        this.choices.forEach((val, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nes-btn bg-[#1e3456] hover:bg-[#2a4a78] text-white py-2.5 text-[12px] sm:text-[14px] no-touch-action';
+          btn.innerHTML = `<span class="text-[#ffe068] text-[8px] mr-1">${idx + 1}:</span>${val}`;
+          btn.addEventListener('click', () => this.submitChoice(val));
+          wrap.appendChild(btn);
+        });
+        document.getElementById('bonusFeedback').textContent = 'CLIQUE OU TAPE [1] [2] [3] [4]';
+        document.getElementById('bonusFeedback').className = 'min-h-[18px] text-[8px] sm:text-[9px] text-[#98e0ff] mb-2';
+        this.updateUI();
+      },
+
+      submitChoice(val) {
+        if (!this.active || this.finished || this.locked) return;
+        this.locked = true;
+        this.advanceTimer = 0.85;
+
+        const ok = (val === this.answer);
+        const gate = this.bagGates[this.currentIdx];
+
+        SaveManager.data.totalAttempted++;
+        gameState.championshipMathTot++;
+        this.targetTruckX = gate ? gate.x : this.targetTruckX;
+
+        const fb = document.getElementById('bonusFeedback');
+        if (ok) {
+          this.streak++;
+          this.correctCount++;
+          this.results.push('ok');
+          SaveManager.data.totalCorrect++;
+          gameState.championshipMathOk++;
+
+          const baseReward = SaveManager.data.difficulty === 'hard' ? 4500 : (SaveManager.data.difficulty === 'medium' ? 3200 : 2200);
+          const streakBonus = (this.streak - 1) * 500;
+          const total = baseReward + streakBonus;
+          this.earnedTotal += total;
+          SaveManager.data.cash += total;
+          gameState.championshipTotalCash += total;
+
+          if (gate) gate.collected = true;
+          this.turboTimer = 0.65;
+          for (let i = 0; i < 16; i++) {
+            this.particles.push({
+              x: (gate ? gate.x : this.truckX),
+              y: 38,
+              vx: (Math.random() - 0.5) * 90,
+              vy: (Math.random() - 0.9) * 70,
+              life: 0.45 + Math.random() * 0.25,
+              color: ['#ffe838', '#58f878', '#ff9800'][i % 3]
+            });
+          }
+          this.floats.push({ x: gate ? gate.x : this.targetTruckX, y: 30, text: `+$${total}`, color: '#58f878', life: 1.0 });
+
+          fb.textContent = `★ BRAVO ! ${this.a}×${this.b}=${this.answer} (+$${total.toLocaleString('fr-FR')})`;
+          fb.className = 'min-h-[18px] text-[8px] sm:text-[9px] text-[#58f878] mb-2';
+          AudioEngine.sfxMathCorrect();
+        } else {
+          this.streak = 0;
+          this.missedCount++;
+          this.results.push('bad');
+          gameState.pendingSpeedPenalty = mathEngine.missedList.length + this.missedCount;
+          if (gate) gate.missed = true;
+          this.smokeTimer = 0.55;
+          this.floats.push({ x: gate ? gate.x : this.targetTruckX, y: 34, text: `${this.a}×${this.b}=${this.answer}`, color: '#ff8888', life: 1.1 });
+
+          const stepPct = Math.round(MATH_MISS_PENALTY_STEP * 100);
+          fb.textContent = `✖ RATÉ ! ${this.a}×${this.b}=${this.answer} (-${stepPct}% VITESSE NEXT)`;
+          fb.className = 'min-h-[18px] text-[8px] sm:text-[9px] text-[#ff8888] mb-2';
+          AudioEngine.sfxMathWrong();
+        }
+
+        SaveManager.save();
+        updateHUD();
+        this.updateUI();
+      },
+
+      update(dt) {
+        if (!this.active) return;
+
+        // Glisse le camion vers la porte visée
+        this.truckX += (this.targetTruckX - this.truckX) * Math.min(1, dt * 7);
+
+        if (this.turboTimer > 0) {
+          this.turboTimer -= dt;
+          if (Math.random() < 0.75) {
+            this.particles.push({
+              x: this.truckX - 14,
+              y: 38 + (Math.random() - 0.5) * 8,
+              vx: -55 - Math.random() * 40,
+              vy: (Math.random() - 0.5) * 18,
+              life: 0.25,
+              color: Math.random() < 0.5 ? '#ffe838' : '#ff5800'
+            });
+          }
+        }
+        if (this.smokeTimer > 0) {
+          this.smokeTimer -= dt;
+          if (Math.random() < 0.6) {
+            this.particles.push({
+              x: this.truckX - 12,
+              y: 36 + (Math.random() - 0.5) * 6,
+              vx: -25 - Math.random() * 20,
+              vy: -14 - Math.random() * 14,
+              life: 0.35,
+              color: '#888898'
+            });
+          }
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.floats.length - 1; i >= 0; i--) {
+          const f = this.floats[i];
+          f.y -= 18 * dt;
+          f.life -= dt;
+          if (f.life <= 0) this.floats.splice(i, 1);
+        }
+
+        if (this.locked && !this.finished) {
+          this.advanceTimer -= dt;
+          if (this.advanceTimer <= 0) {
+            this.currentIdx++;
+            if (this.currentIdx >= this.totalQuestions) {
+              this.finished = true;
+              gameState.bonusMathDoneForRace = true;
+              this.targetTruckX = 296;
+              this.showSummary();
+            } else {
+              this.loadNextQuestion();
+            }
+          }
+        }
+      },
+
+      showSummary() {
+        document.getElementById('bonusQuestionArea').classList.add('hidden');
+        document.getElementById('bonusSummaryArea').classList.remove('hidden');
+
+        const title = this.correctCount === this.totalQuestions
+          ? '🏆 SANS-FAUTE ! MOISSON MAX !'
+          : (this.correctCount >= Math.ceil(this.totalQuestions / 2) ? '★ BONNE RÉCOLTE CASH !' : '💰 BONUS AJOUTÉ AU GARAGE !');
+        document.getElementById('bonusSummaryTitle').textContent = title;
+        const penPct = Math.round(Math.min(MAX_MATH_MISS_PENALTY, gameState.pendingSpeedPenalty * MATH_MISS_PENALTY_STEP) * 100);
+        const penNote = gameState.pendingSpeedPenalty > 0
+          ? `<br /><span class="text-[#ff8888]">⚠ MALUS NEXT COURSE : -${penPct}% VITESSE (${gameState.pendingSpeedPenalty} erreur${gameState.pendingSpeedPenalty > 1 ? 's' : ''})</span>`
+          : `<br /><span class="text-[#88e8ff]">✓ AUCUN MALUS POUR LA PROCHAINE COURSE</span>`;
+        document.getElementById('bonusSummaryStats').innerHTML = `
+          ${this.correctCount}/${this.totalQuestions} MULTIPLICATIONS RÉUSSIES<br />
+          <span class="text-[#58f878]">+$${this.earnedTotal.toLocaleString('fr-FR')}</span> AJOUTÉS — BANQUE : <span class="text-[#ffe068]">$${SaveManager.data.cash.toLocaleString('fr-FR')}</span>${penNote}
+        `;
+        this.updateUI();
+      },
+
+      updateUI() {
+        document.getElementById('bonusCashEarned').textContent = `+$${this.earnedTotal.toLocaleString('fr-FR')}`;
+        document.getElementById('bonusBankLabel').textContent = `BANQUE : $${SaveManager.data.cash.toLocaleString('fr-FR')}`;
+        const curNum = Math.min(this.totalQuestions, this.currentIdx + 1);
+        document.getElementById('bonusProgressLabel').textContent = this.finished
+          ? `TERMINÉ ${this.correctCount}/${this.totalQuestions}`
+          : `SPRINT ${curNum}/${this.totalQuestions}`;
+
+        const streakEl = document.getElementById('bonusStreakBadge');
+        if (this.streak >= 2 && !this.finished) {
+          streakEl.classList.remove('hidden');
+          streakEl.textContent = `🔥 SÉRIE x${this.streak} (+$${(this.streak - 1) * 500})`;
+        } else {
+          streakEl.classList.add('hidden');
+        }
+
+        const pips = document.getElementById('bonusPips');
+        pips.innerHTML = '';
+        for (let i = 0; i < this.totalQuestions; i++) {
+          const dot = document.createElement('span');
+          const res = this.results[i];
+          dot.className = 'inline-block w-3 h-3 rounded-sm border border-black ' + (
+            res === 'ok' ? 'bg-[#58f878]' : (res === 'bad' ? 'bg-[#ff5858]' : (i === this.currentIdx && !this.finished ? 'bg-[#ffe838]' : 'bg-[#2a3448]'))
+          );
+          pips.appendChild(dot);
+        }
+      },
+
+      render(timeSec) {
+        if (!this.active || !this.ctx) return;
+        const g = this.ctx;
+        g.fillStyle = '#0f1624';
+        g.fillRect(0, 0, 320, 72);
+
+        // Bordures piste de sprint
+        g.fillStyle = '#b86838';
+        g.fillRect(0, 18, 320, 36);
+        g.fillStyle = '#985028';
+        g.fillRect(0, 18, 320, 4);
+        g.fillRect(0, 50, 320, 4);
+
+        // Rayures blanches / rouges
+        for (let x = 0; x < 320; x += 16) {
+          g.fillStyle = ((x / 16) % 2 === 0) ? '#e42028' : '#f8f8f8';
+          g.fillRect(x, 14, 16, 4);
+          g.fillRect(x, 54, 16, 4);
+        }
+
+        // Ligne centrale
+        g.fillStyle = 'rgba(255,255,255,0.28)';
+        for (let x = 8; x < 320; x += 18) g.fillRect(x, 35, 10, 2);
+
+        // Damier d'arrivée
+        for (let r = 0; r < 9; r++) {
+          g.fillStyle = r % 2 === 0 ? '#f8f8f8' : '#181818';
+          g.fillRect(296, 18 + r * 4, 4, 4);
+          g.fillStyle = r % 2 === 1 ? '#f8f8f8' : '#181818';
+          g.fillRect(300, 18 + r * 4, 4, 4);
+        }
+
+        // Sacs d'argent sur la piste
+        this.bagGates.forEach((gate) => {
+          if (gate.collected) return;
+          const bob = Math.round(Math.sin(timeSec * 6 + gate.x) * 2);
+          if (gate.missed) {
+            g.fillStyle = '#583838';
+            g.fillRect(gate.x - 5, 32, 10, 10);
+            g.fillStyle = '#ff6868';
+            g.fillText('×', gate.x - 3, 41);
+          } else {
+            g.fillStyle = '#205818';
+            g.fillRect(gate.x - 6, 30 + bob, 12, 12);
+            g.fillStyle = '#58e858';
+            g.fillRect(gate.x - 5, 31 + bob, 10, 10);
+            g.fillStyle = '#ffe838';
+            g.font = 'bold 8px monospace';
+            g.fillText('$', gate.x - 2, 39 + bob);
+          }
+        });
+
+        // Particules
+        this.particles.forEach((p) => {
+          g.fillStyle = p.color;
+          g.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+        });
+
+        // Camion bleu 4x4
+        const spr = SpriteEngine.getSprite(0, 0);
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.beginPath();
+        g.ellipse(this.truckX, 42, 10, 6, 0, 0, Math.PI * 2);
+        g.fill();
+        g.drawImage(spr, Math.round(this.truckX - 12), 25);
+
+        // Textes flottants
+        g.font = 'bold 8px monospace';
+        this.floats.forEach((f) => {
+          g.fillStyle = '#000';
+          g.fillText(f.text, Math.round(f.x - 15) + 1, Math.round(f.y) + 1);
+          g.fillStyle = f.color;
+          g.fillText(f.text, Math.round(f.x - 15), Math.round(f.y));
+        });
+      }
+    };
+
+    /* =====================================================================
+     * 9. ÉTAT GLOBAL DE LA COURSE & PHYSIQUE ARCADE
+     * ===================================================================== */
+    const gameState = {
+      phase: 'MENU', // MENU, RACING, RESULTS, BONUS_MATH, SHOP, CHAMPION
+      paused: false,
+      trackIdx: 0,
+      trucks: [],
+      pickups: [],
+      particles: [],
+      floatingTexts: [],
+      countdown: 0,
+      lastCountdownInt: 4,
+      raceTime: 0,
+      pickupSpawnTimer: 3.0,
+      finishOrder: [],
+      screenShake: 0,
+      crowdExcite: 0,
+      championshipPoints: [0, 0, 0, 0],
+      championshipWins: [0, 0, 0, 0],
+      championshipTotalCash: 0,
+      championshipMathOk: 0,
+      championshipMathTot: 0,
+      lastRacePointsGained: [0, 0, 0, 0],
+      bonusMathDoneForRace: false,
+      bonusQuestionsAllowed: 4,   // 1er: 4, 2e: 3, 3e: 2, 4e (dernier): 1
+      nextStartingNitro: 2,       // Charges Nitro au départ selon le dernier classement
+      activeSpeedPenalty: 0,      // Erreurs maths pénalisant la course EN COURS
+      pendingSpeedPenalty: 0,     // Erreurs maths pénalisant la PROCHAINE course
+      inChampionship: false,
+      attractMode: true,
+      shopFromMenu: false,
+      lastPayout: null
+    };
+
+    function createTruck(id, isPlayer, startX, startY, startAngle) {
+      const def = TRUCK_DEFS[id];
+      const upg = isPlayer
+        ? { ...SaveManager.data.upgrades }
+        : {
+            engine: Math.min(5, 1 + Math.floor(gameState.trackIdx * 0.25)),
+            tires:  Math.min(5, 1 + Math.floor(gameState.trackIdx * 0.30)),
+            shocks: Math.min(5, 1 + Math.floor(gameState.trackIdx * 0.25)),
+            turbo:  Math.min(5, 1 + Math.floor(gameState.trackIdx * 0.22))
+          };
+      const startNitro = isPlayer
+        ? (gameState.attractMode ? 1 : gameState.nextStartingNitro)
+        : (gameState.trackIdx >= 8 ? 3 : 2);
+      return {
+        id,
+        name: def.name,
+        isPlayer,
+        x: startX,
+        y: startY,
+        vx: 0,
+        vy: 0,
+        angle: startAngle,
+        z: 0,
+        vz: 0,
+        onRamp: false,
+        inMud: false,
+        turboTimer: 0,
+        spinTimer: 0,
+        preSpinAngle: startAngle,
+        wrongWayTimer: 0,
+        wrongWayBeepTimer: 0,
+        flashTimer: 0,
+        nitro: startNitro,
+        cashEarned: 0,
+        bagsCollected: 0,
+        lap: 1,
+        sectorReached: 0,
+        lastSplineIdx: 0,
+        progress: 0,
+        rank: id + 1,
+        finished: false,
+        finishTime: 0,
+        upgrades: upg,
+        aiOffset: (id - 1.5) * 6,
+        aiSkillOffset: id === 1 ? 0.025 : (id === 2 ? -0.01 : -0.03),
+        aiNitroCooldown: 2.8 + Math.random() * 4.0
+      };
+    }
+
+    function setupRace(trackIdx, attract = false) {
+      gameState.trackIdx = Math.max(0, Math.min(TRACKS.length - 1, trackIdx));
+      gameState.attractMode = attract;
+      gameState.phase = attract ? 'MENU' : 'RACING';
+      gameState.paused = false;
+      gameState.raceTime = 0;
+      gameState.countdown = attract ? 0 : 2.8;
+      gameState.lastCountdownInt = 4;
+      gameState.pickups = [];
+      gameState.particles = [];
+      gameState.floatingTexts = [];
+      gameState.finishOrder = [];
+      gameState.screenShake = 0;
+      gameState.crowdExcite = 0;
+      gameState.pickupSpawnTimer = 3.0;
+      gameState.bonusMathDoneForRace = false;
+
+      TrackEngine.load(TRACKS[gameState.trackIdx]);
+      mathEngine.resetRace();
+      bonusMath.resetForRace();
+
+      // Placement en grille 2×2 juste derrière spline[0]
+      const sp = TrackEngine.spline;
+      const startPt = sp[0];
+      const ang = startPt.angle;
+      const fx = Math.cos(ang), fy = Math.sin(ang);
+      const rx = -fy, ry = fx;
+
+      gameState.trucks = [];
+      for (let i = 0; i < 4; i++) {
+        const row = Math.floor(i / 2);
+        const col = (i % 2 === 0 ? -1 : 1);
+        const sx = startPt.x - fx * (14 + row * 18) + rx * col * 9;
+        const sy = startPt.y - fy * (14 + row * 18) + ry * col * 9;
+        const tr = createTruck(i, i === 0, sx, sy, ang);
+        const near = TrackEngine.nearestSpline(sx, sy);
+        tr.lastSplineIdx = near.idx;
+        tr.progress = near.idx > sp.length * 0.5 ? near.idx - sp.length : near.idx;
+        gameState.trucks.push(tr);
+      }
+
+      // Objets initiaux mesurés pour éviter les turbos trop faciles
+      for (let i = 0; i < 2; i++) spawnPickup('star');
+      for (let i = 0; i < 3; i++) spawnPickup('money');
+      for (let i = 0; i < 2; i++) spawnPickup('nitro');
+
+      document.getElementById('hudTrackName').textContent = TRACKS[gameState.trackIdx].shortName;
+      updateHUD();
+    }
+
+    // Passe à la course suivante en activant le malus de vitesse des erreurs maths accumulées
+    function launchNextRace(trackIdx) {
+      gameState.activeSpeedPenalty = gameState.pendingSpeedPenalty;
+      gameState.pendingSpeedPenalty = 0;
+      hideAllOverlays();
+      setupRace(trackIdx, false);
+    }
+
+    function spawnPickup(forceType = null) {
+      if (gameState.pickups.length >= 8) return;
+      const starCount = gameState.pickups.filter((p) => p.type === 'star').length;
+      const type = forceType || (starCount < 2 ? 'star' : (Math.random() < 0.25 ? 'star' : (Math.random() < 0.6 ? 'money' : 'nitro')));
+      const spList = TrackEngine.spline;
+      const idx = (14 + Math.floor(Math.random() * (spList.length - 24))) % spList.length;
+      const pt = spList[idx];
+      const lat = (Math.random() - 0.5) * 24;
+      const px = Math.max(24, Math.min(LOGICAL_W - 24, pt.x - Math.sin(pt.angle) * lat));
+      const py = Math.max(28, Math.min(LOGICAL_H - 28, pt.y + Math.cos(pt.angle) * lat));
+      gameState.pickups.push({
+        type,
+        x: px,
+        y: py,
+        phase: Math.random() * Math.PI * 2,
+        life: 24 + Math.random() * 10
+      });
+    }
+
+    function spawnBurst(x, y, count, colors, speed = 60) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = (0.3 + Math.random() * 0.8) * speed;
+        gameState.particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          life: 0.25 + Math.random() * 0.28,
+          maxLife: 0.53,
+          size: Math.random() < 0.5 ? 2 : 3,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color) {
+      gameState.floatingTexts.push({ x, y, text, color, life: 1.05 });
+    }
+
+    function updateSimulation(rawDt) {
+      // Ralenti actif pendant le défi Turbo Maths
+      if (mathEngine.active) {
+        mathEngine.update(rawDt);
+      }
+      const dt = mathEngine.active ? rawDt * 0.16 : rawDt;
+
+      // Décompte de départ 3..2..1..GO!
+      if (!gameState.attractMode && gameState.countdown > 0) {
+        gameState.countdown -= rawDt;
+        const curInt = Math.ceil(gameState.countdown);
+        if (curInt < gameState.lastCountdownInt && curInt >= 1) {
+          gameState.lastCountdownInt = curInt;
+          AudioEngine.sfxCountdown(false);
+        }
+        if (gameState.countdown <= 0) {
+          gameState.countdown = 0;
+          AudioEngine.sfxCountdown(true);
+          gameState.crowdExcite = 1.6;
+        }
+        updateEffects(dt);
+        AudioEngine.updateEngineSound(true, 0.08 + (input.up ? 0.25 : 0), false, false);
+        return;
+      }
+
+      if (!gameState.attractMode && gameState.phase === 'RACING') {
+        gameState.raceTime += dt;
+      }
+
+      // Réapparition périodique des étoiles Turbo, Nitro et sacs d'argent
+      gameState.pickupSpawnTimer -= dt;
+      if (gameState.pickupSpawnTimer <= 0) {
+        gameState.pickupSpawnTimer = 4.2 + Math.random() * 2.8;
+        spawnPickup();
+      }
+
+      const player = gameState.trucks[0];
+      for (let i = 0; i < gameState.trucks.length; i++) {
+        updateTruck(gameState.trucks[i], player, dt);
+      }
+
+      resolveTruckCollisions(dt);
+      updatePickups(dt);
+      updateRankings();
+      updateEffects(dt);
+
+      if (gameState.phase === 'RACING' && !gameState.attractMode && !player.finished) {
+        const speedNorm = Math.min(1.5, Math.hypot(player.vx, player.vy) / 85);
+        AudioEngine.updateEngineSound(true, speedNorm, player.z > 0.5, player.turboTimer > 0);
+      } else {
+        AudioEngine.updateEngineSound(false, 0, false, false);
+      }
+    }
+
+    function enforceTrackBounds(tr, spdNow = 0, dt = 0.016) {
+      // Barrières strictes intérieure & extérieure avec glisse fluide (sans arrêter le camion)
+      const halfW = (TrackEngine.current.renderedWidth || TrackEngine.current.width || 46) / 2;
+      const maxDist = halfW - 3.0;
+      const seg = TrackEngine.nearestSegment(tr.x, tr.y);
+      let hitWall = false;
+
+      if (seg.dist > maxDist && seg.dist > 0.001) {
+        const nx = (tr.x - seg.px) / seg.dist;
+        const ny = (tr.y - seg.py) / seg.dist;
+        tr.x = seg.px + nx * maxDist;
+        tr.y = seg.py + ny * maxDist;
+        const vDotN = tr.vx * nx + tr.vy * ny;
+        if (vDotN > 0) {
+          // Annule seulement la poussée vers le mur (mini rebond doux sur gros choc frontal)
+          const bounce = vDotN > 35 ? 1.12 : 1.02;
+          tr.vx -= bounce * vDotN * nx;
+          tr.vy -= bounce * vDotN * ny;
+
+          // Frottement continu très léger (dépendant de dt) : glisse au lieu de bloquer net !
+          const scrapeDrag = Math.exp(-0.55 * dt);
+          tr.vx *= scrapeDrag;
+          tr.vy *= scrapeDrag;
+
+          // Réaligne doucement le cap dans le sens de la piste si le nez frotte le rail
+          const fwdDot = Math.cos(tr.angle) * Math.cos(seg.angle) + Math.sin(tr.angle) * Math.sin(seg.angle);
+          if (fwdDot > -0.25 && tr.spinTimer <= 0) {
+            let angDiff = seg.angle - tr.angle;
+            while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+            while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+            tr.angle += angDiff * Math.min(1, dt * 4.5);
+          }
+
+          if (vDotN > 28) hitWall = true;
+        }
+      }
+
+      // Sécurité murets du stade
+      const minX = 18, maxX = LOGICAL_W - 18, minY = 26, maxY = LOGICAL_H - 26;
+      if (tr.x < minX) { tr.x = minX; if (tr.vx < 0) tr.vx = -tr.vx * 0.25; hitWall = true; }
+      if (tr.x > maxX) { tr.x = maxX; if (tr.vx > 0) tr.vx = -tr.vx * 0.25; hitWall = true; }
+      if (tr.y < minY) { tr.y = minY; if (tr.vy < 0) tr.vy = -tr.vy * 0.25; hitWall = true; }
+      if (tr.y > maxY) { tr.y = maxY; if (tr.vy > 0) tr.vy = -tr.vy * 0.25; hitWall = true; }
+
+      if (hitWall && tr.isPlayer && !gameState.attractMode && spdNow > 30) {
+        gameState.screenShake = Math.max(gameState.screenShake, 1.4);
+        AudioEngine.sfxBump();
+      }
+      return seg;
+    }
+
+    function updateTruck(tr, playerRef, dt) {
+      const track = TrackEngine.current;
+      const surf = TrackEngine.querySurface(tr.x, tr.y);
+      const isAirborne = tr.z > 0.5;
+
+      // Contrôles joueur ou IA
+      let throttle = 0;
+      let steer = 0;
+      if (tr.isPlayer && !gameState.attractMode && !tr.finished) {
+        if (input.up) throttle += 1;
+        if (input.down) throttle -= 0.72;
+        if (input.left) steer -= 1;
+        if (input.right) steer += 1;
+      } else {
+        const ai = computeAI(tr, dt);
+        throttle = ai.throttle;
+        steer = ai.steer;
+      }
+
+      // Caractéristiques calculées selon les améliorations (Niv 1..5)
+      const engLv = tr.upgrades.engine;
+      const tireLv = tr.upgrades.tires;
+      const shockLv = tr.upgrades.shocks;
+      const turboLv = tr.upgrades.turbo;
+
+      let maxSpeed = 78 + (engLv - 1) * 8.0; // Lv1: 78, Lv2: 86, Lv5: 110
+      let accel = 128 + (tireLv - 1) * 18;
+      let turnRate = 3.55 + (tireLv - 1) * 0.14;
+      let lateralGrip = track.grip + (tireLv - 1) * 0.78;
+
+      // Malus de vitesse issu des multiplications ratées à la course précédente
+      if (tr.isPlayer && !gameState.attractMode && gameState.activeSpeedPenalty > 0) {
+        const penaltyMult = 1 - Math.min(MAX_MATH_MISS_PENALTY, gameState.activeSpeedPenalty * MATH_MISS_PENALTY_STEP);
+        maxSpeed *= penaltyMult;
+        accel *= penaltyMult;
+      }
+
+      if (!tr.isPlayer) {
+        // IA plus rapide et constante : même au niveau 2 il faut bien piloter et réussir ses maths !
+        const progressDiff = playerRef.progress - tr.progress;
+        const rubberBand = Math.max(-0.02, Math.min(0.11, progressDiff * 0.00075));
+        maxSpeed = (79 + (track.aiSkill + tr.aiSkillOffset - 0.90) * 150) * (1 + rubberBand);
+        accel = 142 + gameState.trackIdx * 2.5;
+      }
+
+      tr.inMud = (!isAirborne && surf === SURF_MUD);
+      // Ralentissement boue / hors-piste (plus fluide, toujours atténué par les pneus)
+      if (tr.inMud && tr.turboTimer <= 0) {
+        const mudMult = 0.68 + (tireLv - 1) * 0.05;
+        const mudAccelMult = 0.78 + (tireLv - 1) * 0.04;
+        maxSpeed *= mudMult;
+        accel *= mudAccelMult;
+        if (Math.random() < 0.4 && Math.hypot(tr.vx, tr.vy) > 16) {
+          gameState.particles.push({
+            x: tr.x + (Math.random() - 0.5) * 6,
+            y: tr.y + (Math.random() - 0.5) * 6,
+            vx: -tr.vx * 0.25 + (Math.random() - 0.5) * 20,
+            vy: -tr.vy * 0.25 + (Math.random() - 0.5) * 20,
+            life: 0.28, maxLife: 0.28, size: 2, color: track.mud
+          });
+        }
+      } else if (!isAirborne && surf === SURF_OFF && tr.turboTimer <= 0) {
+        maxSpeed *= 0.88 + (tireLv - 1) * 0.02;
+      }
+
+      // Effet Turbo actif : avance rapidement PAR ELLE-MÊME pendant 2 sec (puissance mieux dosée)
+      if (tr.turboTimer > 0) {
+        tr.turboTimer = Math.max(0, tr.turboTimer - dt);
+        throttle = 1.0;
+        const boostFactor = 1.34 + (turboLv - 1) * 0.08;
+        maxSpeed *= boostFactor;
+        accel *= 1.85;
+        lateralGrip += 2.0;
+
+        // Légère assistance de direction automatique si le joueur lâche gauche/droite
+        if (tr.isPlayer && !gameState.attractMode && steer === 0) {
+          const near = TrackEngine.nearestSpline(tr.x, tr.y);
+          const look = TrackEngine.spline[(near.idx + 9) % TrackEngine.spline.length];
+          let diff = Math.atan2(look.y - tr.y, look.x - tr.x) - tr.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          steer = Math.max(-0.85, Math.min(0.85, diff * 2.2));
+        }
+
+        // Flammes rétro pixélisées à l'arrière
+        if (Math.random() < 0.88) {
+          const fx = tr.x - Math.cos(tr.angle) * 9;
+          const fy = tr.y - Math.sin(tr.angle) * 9;
+          gameState.particles.push({
+            x: fx + (Math.random() - 0.5) * 4,
+            y: fy + (Math.random() - 0.5) * 4,
+            vx: -Math.cos(tr.angle) * (40 + Math.random() * 25),
+            vy: -Math.sin(tr.angle) * (40 + Math.random() * 25),
+            life: 0.16 + Math.random() * 0.10,
+            maxLife: 0.26,
+            size: Math.random() < 0.5 ? 2 : 3,
+            color: ['#fff888', '#ff9800', '#ff2800'][Math.floor(Math.random() * 3)]
+          });
+        }
+      }
+
+      if (tr.flashTimer > 0) tr.flashTimer = Math.max(0, tr.flashTimer - dt);
+
+      // Tête-à-queue bref de 360° si mauvaise réponse en maths (revient dans le bon sens)
+      if (tr.spinTimer > 0) {
+        tr.spinTimer = Math.max(0, tr.spinTimer - dt);
+        const spinProg = 1 - (tr.spinTimer / 0.5);
+        tr.angle = tr.preSpinAngle + spinProg * Math.PI * 2;
+        throttle = 0;
+        steer = 0;
+        tr.vx *= Math.pow(0.45, dt);
+        tr.vy *= Math.pow(0.45, dt);
+      } else {
+        // Direction arcade libre sur 360° (inversée en marche arrière)
+        const cosA = Math.cos(tr.angle);
+        const sinA = Math.sin(tr.angle);
+        const fwdCheck = tr.vx * cosA + tr.vy * sinA;
+        const speedFactor = isAirborne ? 0.45 : ((Math.abs(fwdCheck) > 8 || throttle !== 0) ? 1.0 : 0.45);
+        const revSign = fwdCheck < -10 ? -1 : 1;
+        tr.angle += steer * turnRate * speedFactor * revSign * dt;
+      }
+
+      // Décomposition avant / latéral pour inertie & dérapage arcade
+      const cos = Math.cos(tr.angle);
+      const sin = Math.sin(tr.angle);
+      let fwdVel = tr.vx * cos + tr.vy * sin;
+      let latVel = -tr.vx * sin + tr.vy * cos;
+
+      if (!isAirborne) {
+        fwdVel += throttle * accel * dt;
+        // Frottement naturel adouci pour une avancée continue
+        const drag = throttle === 0 ? 1.35 : 0.25;
+        fwdVel -= fwdVel * drag * dt;
+        // Amortissement latéral avec redirection d'élan en virage (évite de perdre toute sa vitesse)
+        const prevLat = latVel;
+        latVel *= Math.exp(-lateralGrip * dt);
+        const latLost = Math.abs(prevLat) - Math.abs(latVel);
+        if (throttle > 0 && fwdVel >= 0) {
+          fwdVel += latLost * 0.40;
+        }
+      } else {
+        // En plein saut : inertie aérienne
+        fwdVel *= Math.exp(-0.22 * dt);
+        latVel *= Math.exp(-0.22 * dt);
+      }
+
+      // Limitation vitesse max
+      if (fwdVel > maxSpeed) fwdVel += (maxSpeed - fwdVel) * Math.min(1, dt * 6);
+      if (fwdVel < -38) fwdVel = -38;
+
+      tr.vx = fwdVel * cos - latVel * sin;
+      tr.vy = fwdVel * sin + latVel * cos;
+
+      tr.x += tr.vx * dt;
+      tr.y += tr.vy * dt;
+
+      // Traces de pneus + nuages de poussière sur gros drift
+      if (!isAirborne && Math.abs(latVel) > 16) {
+        const rearX = tr.x - cos * 6;
+        const rearY = tr.y - sin * 6;
+        TrackEngine.addSkid(rearX - sin * 4, rearY + cos * 4, tr.inMud ? 'rgba(32,20,10,0.42)' : 'rgba(28,18,10,0.22)');
+        TrackEngine.addSkid(rearX + sin * 4, rearY - cos * 4, tr.inMud ? 'rgba(32,20,10,0.42)' : 'rgba(28,18,10,0.22)');
+        if (Math.random() < 0.45) {
+          gameState.particles.push({
+            x: rearX + (Math.random() - 0.5) * 6,
+            y: rearY + (Math.random() - 0.5) * 6,
+            vx: -tr.vx * 0.15 + (Math.random() - 0.5) * 14,
+            vy: -tr.vy * 0.15 + (Math.random() - 0.5) * 14,
+            life: 0.25, maxLife: 0.25, size: 2, color: '#d8c8a8'
+          });
+        }
+      }
+
+      // Sauts sur les bosses / tremplins
+      const spdNow = Math.hypot(tr.vx, tr.vy);
+      if (!isAirborne && surf === SURF_RAMP && spdNow > 32 && !tr.onRamp) {
+        tr.vz = 56 + spdNow * 0.36;
+        tr.onRamp = true;
+        if (tr.isPlayer && !gameState.attractMode) AudioEngine.sfxJump();
+      } else if (surf !== SURF_RAMP) {
+        tr.onRamp = false;
+      }
+
+      if (tr.z > 0 || tr.vz > 0) {
+        tr.z += tr.vz * dt;
+        tr.vz -= 195 * dt;
+        if (tr.z <= 0) {
+          tr.z = 0;
+          tr.vz = 0;
+          // Atterrissage fluide : la suspension préserve presque toute la vitesse
+          const keep = 0.90 + (shockLv - 1) * 0.025;
+          tr.vx *= keep;
+          tr.vy *= keep;
+          spawnBurst(tr.x, tr.y, 6, ['#d8b888', '#8a6840'], 32);
+          if (tr.isPlayer && !gameState.attractMode) {
+            gameState.screenShake = Math.max(gameState.screenShake, 2.0);
+            AudioEngine.sfxBump();
+          }
+        }
+      }
+
+      // Rebonds et glisse fluides contre les rails intérieurs et extérieurs
+      const seg = enforceTrackBounds(tr, spdNow, dt);
+
+      // Détection du contre-sens avec petit bip d'alerte
+      if (tr.isPlayer && !gameState.attractMode && !tr.finished && tr.spinTimer <= 0 && gameState.countdown <= 0) {
+        const dirDot = Math.cos(tr.angle) * Math.cos(seg.angle) + Math.sin(tr.angle) * Math.sin(seg.angle);
+        if (dirDot < -0.35) {
+          tr.wrongWayTimer += dt;
+          tr.wrongWayBeepTimer -= dt;
+          if (tr.wrongWayTimer > 0.45 && tr.wrongWayBeepTimer <= 0) {
+            tr.wrongWayBeepTimer = 0.7;
+            AudioEngine.tone(330, 0.08, 'square', 0.1, 240);
+          }
+        } else {
+          tr.wrongWayTimer = Math.max(0, tr.wrongWayTimer - dt * 3);
+          tr.wrongWayBeepTimer = 0;
+        }
+      }
+
+      // Progression par secteurs & validation des tours (interdit de reculer sur la ligne)
+      const N = TrackEngine.spline.length;
+      const near = TrackEngine.nearestSpline(tr.x, tr.y);
+      const qtr = Math.floor((near.idx / N) * 4);
+      if (qtr === tr.sectorReached + 1) {
+        tr.sectorReached = qtr;
+      }
+      if (tr.lastSplineIdx < N * 0.20 && near.idx > N * 0.80) {
+        tr.sectorReached = 0;
+      }
+
+      // Passage ligne d'arrivée
+      if (tr.lastSplineIdx > N * 0.80 && near.idx < N * 0.20 && tr.sectorReached >= 2) {
+        tr.sectorReached = 0;
+        tr.lap++;
+        if (tr.isPlayer && !gameState.attractMode && tr.lap <= LAPS_PER_RACE) {
+          spawnFloatingText(tr.x, tr.y - 16, `TOUR ${tr.lap}/${LAPS_PER_RACE}`, '#ffe848');
+          AudioEngine.sfxLap();
+          gameState.crowdExcite = 1.0;
+        }
+        if (tr.lap > LAPS_PER_RACE && !tr.finished && !gameState.attractMode) {
+          tr.finished = true;
+          tr.finishTime = gameState.raceTime;
+          gameState.finishOrder.push(tr.id);
+          if (tr.isPlayer) {
+            handleRaceComplete();
+          }
+        }
+      }
+      tr.lastSplineIdx = near.idx;
+      const adjustedIdx = (tr.sectorReached === 0 && near.idx > N * 0.82) ? (near.idx - N) : near.idx;
+      tr.progress = (tr.lap - 1) * N + adjustedIdx;
+    }
+
+    function computeAI(tr, dt) {
+      const sp = TrackEngine.spline;
+      const N = sp.length;
+      const near = TrackEngine.nearestSpline(tr.x, tr.y);
+      const lookPt = sp[(near.idx + 10) % N];
+      const maxDist = ((TrackEngine.current.renderedWidth || TrackEngine.current.width || 46) / 2) - 3.0;
+      const safeOffset = near.dist > maxDist * 0.65 ? tr.aiOffset * 0.3 : tr.aiOffset;
+      const tx = lookPt.x - Math.sin(lookPt.angle) * safeOffset;
+      const ty = lookPt.y + Math.cos(lookPt.angle) * safeOffset;
+      let diff = Math.atan2(ty - tr.y, tx - tr.x) - tr.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+
+      const steer = Math.max(-1, Math.min(1, diff * 2.9));
+      const throttle = Math.abs(diff) > 1.45 ? 0.65 : 1.0;
+
+      // Utilisation régulière du Nitro par les IA pour maintenir la pression
+      if (!gameState.attractMode && !tr.finished && tr.nitro > 0 && tr.turboTimer <= 0) {
+        tr.aiNitroCooldown -= dt;
+        if (tr.aiNitroCooldown <= 0 && Math.abs(diff) < 0.42 && tr.z <= 0.2) {
+          tr.nitro--;
+          tr.turboTimer = STAR_TURBO_DURATION * 0.95;
+          tr.aiNitroCooldown = 4.0 + Math.random() * 4.5;
+          spawnBurst(tr.x, tr.y, 10, ['#fff888', '#ff9800', '#ff2800'], 60);
+        }
+      }
+
+      return { throttle, steer };
+    }
+
+    function resolveTruckCollisions(dt = 0.016) {
+      const minDist = 13.0;
+      for (let i = 0; i < gameState.trucks.length; i++) {
+        for (let j = i + 1; j < gameState.trucks.length; j++) {
+          const a = gameState.trucks[i];
+          const b = gameState.trucks[j];
+          if (Math.abs(a.z - b.z) > 10) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0 && d < minDist) {
+            const nx = dx / d;
+            const ny = dy / d;
+            const overlap = (minDist - d) * 0.5;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+            enforceTrackBounds(a, 0, dt);
+            enforceTrackBounds(b, 0, dt);
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const relNorm = rvx * nx + rvy * ny;
+            if (relNorm < 0) {
+              const imp = -relNorm * 0.42;
+              a.vx -= nx * imp; a.vy -= ny * imp;
+              b.vx += nx * imp; b.vy += ny * imp;
+              if ((a.isPlayer || b.isPlayer) && !gameState.attractMode && Math.abs(relNorm) > 22) {
+                gameState.screenShake = Math.max(gameState.screenShake, 1.8);
+                AudioEngine.sfxBump();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function updatePickups(dt) {
+      for (let i = gameState.pickups.length - 1; i >= 0; i--) {
+        const p = gameState.pickups[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          gameState.pickups.splice(i, 1);
+          continue;
+        }
+        let taken = false;
+        for (let j = 0; j < gameState.trucks.length; j++) {
+          const tr = gameState.trucks[j];
+          if (tr.z > 10) continue;
+          if (Math.hypot(tr.x - p.x, tr.y - p.y) < 13) {
+            taken = true;
+            if (p.type === 'star') {
+              const turboLv = tr.upgrades.turbo;
+              tr.turboTimer = Math.max(tr.turboTimer, STAR_TURBO_DURATION + (turboLv - 1) * 0.18);
+              tr.spinTimer = 0;
+              tr.flashTimer = 0.5;
+              const burst = 34 + turboLv * 6;
+              tr.vx += Math.cos(tr.angle) * burst;
+              tr.vy += Math.sin(tr.angle) * burst;
+              spawnBurst(p.x, p.y, 12, ['#fff888', '#ffe038', '#ff9800'], 65);
+              if (tr.isPlayer && !gameState.attractMode) {
+                spawnFloatingText(tr.x, tr.y - 14, '★ TURBO 2S!', '#fff068');
+                AudioEngine.sfxStarTurbo();
+                gameState.screenShake = Math.max(gameState.screenShake, 3.0);
+              }
+            } else if (p.type === 'nitro') {
+              tr.nitro = Math.min(9, tr.nitro + 1);
+              if (tr.isPlayer && !gameState.attractMode) {
+                spawnFloatingText(tr.x, tr.y - 14, '+1 NITRO', '#48e8ff');
+                AudioEngine.sfxPickupNitro();
+              }
+            } else if (p.type === 'money') {
+              const amount = 1500 + gameState.trackIdx * 100;
+              tr.cashEarned += amount;
+              tr.bagsCollected++;
+              if (tr.isPlayer && !gameState.attractMode) {
+                spawnFloatingText(tr.x, tr.y - 14, `+$${amount}`, '#58f878');
+                AudioEngine.sfxPickupMoney();
+              }
+            }
+            break;
+          }
+        }
+        if (taken) gameState.pickups.splice(i, 1);
+      }
+    }
+
+    function updateRankings() {
+      const sorted = [...gameState.trucks].sort((a, b) => {
+        if (a.finished && b.finished) return a.finishTime - b.finishTime;
+        if (a.finished) return -1;
+        if (b.finished) return 1;
+        return b.progress - a.progress;
+      });
+      sorted.forEach((tr, idx) => { tr.rank = idx + 1; });
+    }
+
+    function updateEffects(dt) {
+      if (gameState.screenShake > 0) gameState.screenShake = Math.max(0, gameState.screenShake - dt * 12);
+      if (gameState.crowdExcite > 0) gameState.crowdExcite = Math.max(0, gameState.crowdExcite - dt);
+
+      for (let i = gameState.particles.length - 1; i >= 0; i--) {
+        const p = gameState.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) gameState.particles.splice(i, 1);
+      }
+      for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = gameState.floatingTexts[i];
+        ft.y -= 18 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+      }
+    }
+
+    /* =====================================================================
+     * 10. RENDU DU CANVAS PRINCIPAL (400x240 pixel-art NES)
+     * ===================================================================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    function renderFrame(timeSec) {
+      const track = TrackEngine.current;
+      if (!track) return;
+
+      ctx.save();
+      if (gameState.screenShake > 0.1) {
+        const sx = (Math.random() - 0.5) * gameState.screenShake * 1.8;
+        const sy = (Math.random() - 0.5) * gameState.screenShake * 1.8;
+        ctx.translate(Math.round(sx), Math.round(sy));
+      }
+
+      // Fond stade + circuit + traces de pneus persistantes
+      ctx.drawImage(TrackEngine.bgCanvas, 0, 0);
+      ctx.drawImage(TrackEngine.skidCanvas, 0, 0);
+
+      // Public minimaliste animé dans les gradins
+      const exciteBoost = gameState.crowdExcite > 0 ? 2.8 : 1.0;
+      TrackEngine.crowdSeeds.forEach((c) => {
+        const hop = Math.round(Math.max(0, Math.sin(timeSec * 5 * exciteBoost + c.phase)) * (gameState.crowdExcite > 0 ? 2.5 : 1.0));
+        ctx.fillStyle = track.crowd[c.colorIdx];
+        ctx.fillRect(c.x, c.y - hop, 3, 4);
+        ctx.fillStyle = '#f8d0a8';
+        ctx.fillRect(c.x, c.y - 2 - hop, 3, 2);
+      });
+
+      // Feux de départ / arrivée au-dessus de spline[0]
+      if (!gameState.attractMode && gameState.countdown > 0) {
+        const gx = Math.round(LOGICAL_W / 2 - 28);
+        const gy = 22;
+        ctx.fillStyle = '#080c14';
+        ctx.fillRect(gx, gy, 56, 16);
+        ctx.strokeStyle = '#f8f8f8';
+        ctx.strokeRect(gx + 0.5, gy + 0.5, 55, 15);
+        const activeLights = gameState.countdown > 2 ? 1 : (gameState.countdown > 1 ? 2 : 3);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i < activeLights ? '#ff3838' : '#301414';
+          ctx.fillRect(gx + 6 + i * 16, gy + 4, 10, 8);
+        }
+      }
+
+      // Objets ramassables (Étoiles Turbo, Nitro, Sacs d'argent)
+      gameState.pickups.forEach((p) => {
+        const bob = Math.round(Math.sin(timeSec * 5 + p.phase) * 1.5);
+        const px = Math.round(p.x);
+        const py = Math.round(p.y) + bob;
+
+        if (p.type === 'star') {
+          const flash = Math.sin(timeSec * 12 + p.phase) > 0;
+          ctx.fillStyle = flash ? '#fff898' : '#ffe038';
+          ctx.fillRect(px - 1, py - 5, 3, 11);
+          ctx.fillRect(px - 5, py - 1, 11, 3);
+          ctx.fillRect(px - 3, py - 3, 7, 7);
+          ctx.fillStyle = '#ff9800';
+          ctx.fillRect(px - 1, py - 1, 3, 3);
+        } else if (p.type === 'nitro') {
+          ctx.fillStyle = '#002848';
+          ctx.fillRect(px - 5, py - 5, 10, 10);
+          ctx.fillStyle = '#00d8ff';
+          ctx.fillRect(px - 4, py - 4, 8, 8);
+          ctx.fillStyle = '#081020';
+          ctx.font = 'bold 7px monospace';
+          ctx.fillText('N', px - 2, py + 2);
+        } else {
+          ctx.fillStyle = '#144414';
+          ctx.fillRect(px - 5, py - 5, 10, 10);
+          ctx.fillStyle = '#58f878';
+          ctx.fillRect(px - 4, py - 4, 8, 8);
+          ctx.fillStyle = '#ffe838';
+          ctx.font = 'bold 7px monospace';
+          ctx.fillText('$', px - 2, py + 2);
+        }
+      });
+
+      // Particules poussière / boue / flammes
+      gameState.particles.forEach((pt) => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+      });
+
+      // Camions triés par profondeur Y
+      const drawOrder = [...gameState.trucks].sort((a, b) => a.y - b.y);
+      drawOrder.forEach((tr) => {
+        const dx = Math.round(tr.x);
+        const dy = Math.round(tr.y);
+        const spr = SpriteEngine.getSprite(tr.id, tr.angle);
+
+        // Ombre ovale noire qui s'écarte au sol selon la hauteur z du saut
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(dx + Math.round(tr.z * 0.25), dy + 3, Math.max(5, 9 - tr.z * 0.14), Math.max(3, 5.5 - tr.z * 0.08), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clignotement bref pendant un boost ou choc
+        if (tr.flashTimer <= 0 || Math.floor(timeSec * 20) % 2 === 0) {
+          ctx.drawImage(spr, dx - 12, dy - 12 - Math.round(tr.z));
+        }
+
+        // Petit indicateur discret au-dessus du camion joueur + barre dorée Auto-Turbo 2s
+        if (tr.isPlayer && !gameState.attractMode) {
+          if (tr.turboTimer > 0) {
+            const bw = 18;
+            const ratio = Math.min(1, tr.turboTimer / STAR_TURBO_DURATION);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(dx - bw / 2 - 1, dy - 19 - Math.round(tr.z), bw + 2, 4);
+            ctx.fillStyle = '#ffe838';
+            ctx.fillRect(dx - bw / 2, dy - 18 - Math.round(tr.z), Math.round(bw * ratio), 2);
+          } else {
+            ctx.fillStyle = '#48c8ff';
+            ctx.fillRect(dx - 2, dy - 16 - Math.round(tr.z), 4, 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(dx - 1, dy - 17 - Math.round(tr.z), 2, 1);
+          }
+        }
+      });
+
+      // Textes flottants pixélisés
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      gameState.floatingTexts.forEach((ft) => {
+        ctx.fillStyle = '#000000';
+        ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+      });
+      ctx.textAlign = 'left';
+
+      // Grand chiffre du décompte 3..2..1 au centre
+      if (!gameState.attractMode && gameState.countdown > 0) {
+        const label = gameState.countdown > 0.2 ? `${Math.ceil(gameState.countdown)}` : 'GO!';
+        ctx.font = 'bold 34px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(label, LOGICAL_W / 2 + 3, LOGICAL_H / 2 + 13);
+        ctx.fillStyle = label === 'GO!' ? '#58f878' : '#ffe838';
+        ctx.fillText(label, LOGICAL_W / 2, LOGICAL_H / 2 + 10);
+        ctx.textAlign = 'left';
+      }
+
+      // Alerte clignotante + flèche si le joueur roule à contre-sens
+      const player = gameState.trucks[0];
+      if (player && !gameState.attractMode && !player.finished && player.wrongWayTimer > 0.35) {
+        const seg = TrackEngine.nearestSegment(player.x, player.y);
+        const blink = Math.floor(timeSec * 8) % 2 === 0;
+        ctx.save();
+        ctx.fillStyle = blink ? '#c81020' : '#780814';
+        ctx.fillRect(LOGICAL_W / 2 - 74, 24, 148, 22);
+        ctx.strokeStyle = blink ? '#ffe838' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(LOGICAL_W / 2 - 74, 24, 148, 22);
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('SENS INTERDIT !', LOGICAL_W / 2 + 6, 38);
+        ctx.translate(LOGICAL_W / 2 - 58, 35);
+        ctx.rotate(seg.angle);
+        ctx.fillStyle = '#ffe838';
+        ctx.beginPath();
+        ctx.moveTo(7, 0);
+        ctx.lineTo(-4, -5);
+        ctx.lineTo(-4, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    /* =====================================================================
+     * 11. GESTION DES ÉCRANS, CLASSEMENTS, SPEED SHOP & HUD
+     * ===================================================================== */
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const mins = Math.floor(s / 60);
+      const secs = Math.floor(s % 60);
+      const tenths = Math.floor((s - Math.floor(s)) * 10);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+    }
+
+    function hideAllOverlays() {
+      ['screenMenu', 'screenPause', 'screenResults', 'screenBonusMaths', 'screenShop', 'screenChampion', 'screenResetConfirm'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    function handleRaceComplete() {
+      const player = gameState.trucks[0];
+      updateRankings();
+
+      // Complète finishOrder et estime le temps des IA encore en piste pour un classement complet
+      const sorted = [...gameState.trucks].sort((a, b) => a.rank - b.rank);
+      let prevTime = player.finishTime;
+      sorted.forEach((tr) => {
+        if (!tr.finished) {
+          const N = TrackEngine.spline.length;
+          const rem = Math.max(4, LAPS_PER_RACE * N - tr.progress);
+          const est = Math.max(prevTime + 0.35, gameState.raceTime + rem * 0.045);
+          tr.finishTime = tr.rank < player.rank ? Math.max(1, player.finishTime - (player.rank - tr.rank) * 0.45) : est;
+          prevTime = tr.finishTime;
+        }
+        if (!gameState.finishOrder.includes(tr.id)) gameState.finishOrder.push(tr.id);
+      });
+
+      // Attribution des points de championnat (1er: 10, 2e: 6, 3e: 3, 4e: 1)
+      gameState.lastRacePointsGained = [0, 0, 0, 0];
+      sorted.forEach((tr) => {
+        const pts = POINTS_BY_RANK[tr.rank - 1] || 1;
+        gameState.championshipPoints[tr.id] += pts;
+        gameState.lastRacePointsGained[tr.id] = pts;
+        if (tr.rank === 1) gameState.championshipWins[tr.id]++;
+      });
+
+      const podiumCash = PODIUM_CASH[player.rank - 1] + gameState.trackIdx * 350;
+      const bagCash = player.cashEarned;
+      const mathCash = mathEngine.raceMathCash;
+      const totalEarned = podiumCash + bagCash + mathCash;
+
+      SaveManager.data.cash += podiumCash + bagCash;
+      gameState.championshipTotalCash += podiumCash + bagCash;
+
+      const bestKey = String(gameState.trackIdx);
+      if (!SaveManager.data.bestTimes[bestKey] || player.finishTime < SaveManager.data.bestTimes[bestKey]) {
+        SaveManager.data.bestTimes[bestKey] = player.finishTime;
+      }
+
+      const unlockedNew = false;
+      SaveManager.save();
+      AudioEngine.sfxFinish(player.rank === 1);
+
+      // Le classement détermine le nombre de multiplications post-course et les charges Nitro de la suite :
+      // 4e (dernier) = 1, 3e = 2, 2e = 3, 1er = 4
+      const rankBonusCount = Math.max(1, 5 - player.rank);
+      gameState.bonusQuestionsAllowed = rankBonusCount;
+      gameState.nextStartingNitro = rankBonusCount;
+      gameState.pendingSpeedPenalty = mathEngine.missedList.length;
+
+      gameState.phase = 'RESULTS';
+      gameState.lastPayout = { podiumCash, bagCash, mathCash, totalEarned, unlockedNew, playerRank: player.rank };
+      openResultsScreen();
+    }
+
+    function openResultsScreen() {
+      hideAllOverlays();
+      const player = gameState.trucks[0];
+      const payout = gameState.lastPayout || { podiumCash: 0, bagCash: 0, mathCash: 0, totalEarned: 0, unlockedNew: false, playerRank: player.rank };
+
+      const titles = ['1RE PLACE ! VICTOIRE !', '2E PLACE ! PODIUM !', '3E PLACE !', '4E PLACE — DERNIER !'];
+      document.getElementById('resHeadline').textContent = titles[player.rank - 1] || 'COURSE TERMINÉE';
+      document.getElementById('resTrackLabel').textContent = `#${gameState.trackIdx + 1} ${TRACKS[gameState.trackIdx].name}`;
+      document.getElementById('resRaceCounter').textContent = `COURSE ${gameState.trackIdx + 1}/${TRACKS.length}`;
+
+      // Tableau complet de la course
+      const sorted = [...gameState.trucks].sort((a, b) => a.rank - b.rank);
+      const leaderTime = sorted[0].finishTime;
+      const raceList = document.getElementById('resStandings');
+      raceList.innerHTML = '';
+      sorted.forEach((tr) => {
+        const gap = tr.rank === 1 ? 'LEADER' : `+${Math.max(0.1, tr.finishTime - leaderTime).toFixed(1)}s`;
+        const row = document.createElement('div');
+        row.className = `grid grid-cols-[34px_1fr_56px_46px_38px_36px] gap-1 items-center px-1.5 py-1 rounded ${tr.isPlayer ? 'bg-[#12386c] border border-[#48c8ff] text-white' : 'bg-[#141b2a] text-[#d0dcf0]'}`;
+        const col = TRUCK_DEFS[tr.id].body;
+        row.innerHTML = `
+          <span class="font-bold text-[#ffe048]">${tr.rank}E</span>
+          <span class="flex items-center gap-1.5 truncate"><span class="inline-block w-2.5 h-2.5 rounded-sm border border-white shrink-0" style="background:${col}"></span><span class="truncate">${tr.name}</span></span>
+          <span class="text-right">${formatTime(tr.finishTime)}</span>
+          <span class="text-right text-[#9cb4d8]">${gap}</span>
+          <span class="text-right text-[#58f878]">$${tr.bagsCollected}</span>
+          <span class="text-right text-[#ffe068]">+${gameState.lastRacePointsGained[tr.id]}</span>
+        `;
+        raceList.appendChild(row);
+      });
+
+      // Classement général cumulé du championnat
+      const overallList = document.getElementById('resOverallStandings');
+      overallList.innerHTML = '';
+      const overall = TRUCK_DEFS.map((d) => ({
+        id: d.id, name: d.name, body: d.body,
+        pts: gameState.championshipPoints[d.id],
+        wins: gameState.championshipWins[d.id]
+      })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.id - b.id);
+      overall.forEach((entry, idx) => {
+        const isP = entry.id === 0;
+        const row = document.createElement('div');
+        row.className = `grid grid-cols-[34px_1fr_52px_58px] gap-1 items-center px-1.5 py-1 rounded ${isP ? 'bg-[#12386c] border border-[#48c8ff] text-white' : 'bg-[#141b2a] text-[#d0dcf0]'}`;
+        row.innerHTML = `
+          <span class="font-bold text-[#ffe048]">${idx + 1}E</span>
+          <span class="flex items-center gap-1.5 truncate"><span class="inline-block w-2.5 h-2.5 rounded-sm border border-white shrink-0" style="background:${entry.body}"></span><span class="truncate">${entry.name}</span></span>
+          <span class="text-right text-[#9cb4d8]">${entry.wins}</span>
+          <span class="text-right text-[#ffe068]">${entry.pts} PTS</span>
+        `;
+        overallList.appendChild(row);
+      });
+
+      document.getElementById('resPodiumCash').textContent = `$${payout.podiumCash.toLocaleString('fr-FR')}`;
+      document.getElementById('resBagCash').textContent = `$${payout.bagCash.toLocaleString('fr-FR')}`;
+      document.getElementById('resMathCash').textContent = `$${payout.mathCash.toLocaleString('fr-FR')}`;
+      document.getElementById('resTotalCash').textContent = `$${payout.totalEarned.toLocaleString('fr-FR')}`;
+
+      const acc = mathEngine.raceAttempted > 0 ? Math.round((mathEngine.raceCorrect / mathEngine.raceAttempted) * 100) : 0;
+      document.getElementById('resMathScore').textContent = `${mathEngine.raceCorrect}/${mathEngine.raceAttempted} (${acc}%)`;
+      const missedEl = document.getElementById('resMathMissed');
+      const totalMissed = gameState.pendingSpeedPenalty;
+      const penaltyPct = Math.round(Math.min(MAX_MATH_MISS_PENALTY, totalMissed * MATH_MISS_PENALTY_STEP) * 100);
+      if (mathEngine.raceAttempted === 0 && bonusMath.missedCount === 0) {
+        missedEl.textContent = 'Astuce : Passe sur les ★ (Auto-Turbo 2s) ou appuie sur E avec [N] pour le Turbo Maths !';
+        missedEl.className = 'text-[7px] sm:text-[8px] text-[#a8d4f8] leading-relaxed';
+      } else if (totalMissed === 0) {
+        missedEl.textContent = '★ SANS-FAUTE ! AUCUN MALUS DE VITESSE AU PROCHAIN DÉPART !';
+        missedEl.className = 'text-[7px] sm:text-[8px] text-[#58f878] leading-relaxed';
+      } else {
+        const parts = [...mathEngine.missedList];
+        if (bonusMath.missedCount > 0) parts.push(`+${bonusMath.missedCount} erreur(s) Récolte Cash`);
+        missedEl.textContent = `À revoir : ${parts.join(' • ')} — ⚠ MALUS : -${penaltyPct}% VITESSE !`;
+        missedEl.className = 'text-[7px] sm:text-[8px] text-[#ff9888] leading-relaxed';
+      }
+
+      const nextStatusEl = document.getElementById('resNextRaceStatus');
+      const qCount = gameState.bonusQuestionsAllowed;
+      const nCount = gameState.nextStartingNitro;
+      nextStatusEl.innerHTML = `PROCHAINE COURSE (${player.rank}E) : <span class="text-[#48e8ff]">${nCount} NITRO</span> • <span class="text-[#ffe068]">${qCount} MULTIPLICATION${qCount > 1 ? 'S' : ''}</span>${totalMissed > 0 ? ` • <span class="text-[#ff7878]">-${penaltyPct}% VIT.</span>` : ''}`;
+
+      const unlockEl = document.getElementById('resUnlockNotice');
+      if (payout.unlockedNew) {
+        unlockEl.textContent = 'NOUVEAU CIRCUIT DÉBLOQUÉ !';
+        unlockEl.classList.remove('hidden');
+      } else {
+        unlockEl.classList.add('hidden');
+      }
+
+      const bonusBtn = document.getElementById('btnResultsBonusCash');
+      if (gameState.bonusMathDoneForRace) {
+        bonusBtn.textContent = `✓ CASH MATHS RÉCOLTÉ (+$${bonusMath.earnedTotal.toLocaleString('fr-FR')})`;
+        bonusBtn.className = 'nes-btn w-full bg-[#1e5230] text-[#b8ffc8] py-2 px-3 text-[8px] sm:text-[9px]';
+      } else {
+        bonusBtn.textContent = `💰 RÉCOLTE CASH EN MATHS (×${qCount})`;
+        bonusBtn.className = 'nes-btn w-full bg-[#e09800] text-[#121008] py-2.5 px-3 text-[9px] sm:text-[11px] turbo-ready';
+      }
+
+      document.getElementById('screenResults').classList.remove('hidden');
+    }
+
+    function openSpeedShop(fromMenu = false) {
+      hideAllOverlays();
+      gameState.phase = 'SHOP';
+      gameState.shopFromMenu = fromMenu;
+      document.getElementById('shopCashDisplay').textContent = `$${SaveManager.data.cash.toLocaleString('fr-FR')}`;
+
+      const shopPenEl = document.getElementById('shopPenaltyBanner');
+      const penCount = fromMenu ? gameState.activeSpeedPenalty : gameState.pendingSpeedPenalty;
+      if (penCount > 0) {
+        const pct = Math.round(Math.min(MAX_MATH_MISS_PENALTY, penCount * MATH_MISS_PENALTY_STEP) * 100);
+        shopPenEl.textContent = `⚠ MALUS MATHS : -${pct}% DE VITESSE AU PROCHAIN DÉPART (${penCount} erreur${penCount > 1 ? 's' : ''}) — AMÉLIORE TON MOTEUR !`;
+        shopPenEl.classList.remove('hidden');
+      } else {
+        shopPenEl.classList.add('hidden');
+      }
+
+      const nextIdx = fromMenu
+        ? gameState.trackIdx
+        : Math.min(TRACKS.length - 1, gameState.trackIdx + 1);
+      document.getElementById('shopNextTrackInfo').innerHTML = `PROCHAIN STADE :<br /><span class="text-white">#${nextIdx + 1} ${TRACKS[nextIdx].shortName}</span>`;
+
+      const list = document.getElementById('shopUpgradesList');
+      list.innerHTML = '';
+      UPGRADE_META.forEach((u) => {
+        const lv = SaveManager.data.upgrades[u.key];
+        const isMax = lv >= 5;
+        const cost = isMax ? 0 : UPGRADE_COSTS[lv - 1];
+        const canAfford = !isMax && SaveManager.data.cash >= cost;
+
+        let statHint = u.desc;
+        if (u.key === 'engine') {
+          const curKmh = Math.round(78 + (lv - 1) * 8);
+          statHint = isMax ? `Vitesse MAX : ${curKmh} KM/H` : `${curKmh} → ${curKmh + 8} KM/H`;
+        } else if (u.key === 'turbo') {
+          const curMult = (1.34 + (lv - 1) * 0.08).toFixed(2);
+          statHint = isMax ? `Boost MAX : ×${curMult}` : `Boost ×${curMult} → ×${(1.34 + lv * 0.08).toFixed(2)}`;
+        } else if (u.key === 'tires') {
+          statHint = isMax ? 'Adhérence & boue MAX' : 'Accél. +18 • Boue -6%';
+        } else if (u.key === 'shocks') {
+          statHint = isMax ? 'Amortisseurs MAX' : 'Atterrissages +4% vitesse';
+        }
+
+        const iconGlyph = u.key === 'shocks' ? '⏦' : u.icon;
+        const pips = [];
+        for (let i = 1; i <= 5; i++) {
+          pips.push(`<span class="stat-pip ${i <= lv ? (isMax ? 'maxed' : 'filled') : ''}"></span>`);
+        }
+
+        const card = document.createElement('div');
+        card.className = 'bg-[#121928] border-2 border-[#304060] rounded p-2.5 flex flex-wrap items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex-1 min-w-[160px]">
+            <div class="flex items-center gap-1.5 text-[9px] sm:text-[10px]" style="color:${u.color}">
+              <span>${iconGlyph}</span>
+              <span>${u.name}</span>
+              <span class="text-white text-[8px]">NIV ${lv}/5</span>
+            </div>
+            <div class="text-[7px] text-[#9cb8dc] mt-1">${statHint}</div>
+            <div class="flex gap-1 mt-1.5">${pips.join('')}</div>
+          </div>
+          <button type="button" data-upg="${u.key}" ${(!canAfford || isMax) ? 'disabled' : ''}
+            class="nes-btn px-3 py-2 text-[8px] sm:text-[9px] ${isMax ? 'bg-[#1f4d2c] text-[#98ffb0]' : (canAfford ? 'bg-[#00a838] text-white' : 'bg-[#2a3040] text-[#8890a4]')}">
+            ${isMax ? 'MAX' : `ACHETER<br/>$${cost.toLocaleString('fr-FR')}`}
+          </button>
+        `;
+        const btn = card.querySelector('button[data-upg]');
+        if (btn && !isMax) {
+          btn.addEventListener('click', () => {
+            if (SaveManager.data.cash >= cost && SaveManager.data.upgrades[u.key] < 5) {
+              SaveManager.data.cash -= cost;
+              SaveManager.data.upgrades[u.key]++;
+              SaveManager.save();
+              AudioEngine.sfxBuy();
+              openSpeedShop(gameState.shopFromMenu);
+            }
+          });
+        }
+        list.appendChild(card);
+      });
+
+      document.getElementById('screenShop').classList.remove('hidden');
+    }
+
+    function openChampionScreen() {
+      hideAllOverlays();
+      gameState.phase = 'CHAMPION';
+      const overall = TRUCK_DEFS.map((d) => ({
+        id: d.id, name: d.name, body: d.body,
+        pts: gameState.championshipPoints[d.id],
+        wins: gameState.championshipWins[d.id]
+      })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.id - b.id);
+
+      const playerPos = overall.findIndex((o) => o.id === 0) + 1;
+      document.getElementById('champTitle').textContent = playerPos === 1 ? 'CHAMPION !' : `${playerPos}E DU TOURNOI !`;
+
+      const wrap = document.getElementById('champStandings');
+      wrap.innerHTML = '';
+      overall.forEach((o, i) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-2.5 py-1.5 rounded ${o.id === 0 ? 'bg-[#12386c] border border-[#48c8ff] text-white' : 'bg-[#141b2a] text-[#d0dcf0]'}`;
+        row.innerHTML = `<span><strong class="text-[#ffe048]">${i + 1}E</strong> • <span class="inline-block w-2.5 h-2.5 mr-1 border border-white" style="background:${o.body}"></span>${o.name} (${o.wins}V)</span><span class="text-[#ffe068]">${o.pts} PTS</span>`;
+        wrap.appendChild(row);
+      });
+
+      document.getElementById('champCash').textContent = `$${gameState.championshipTotalCash.toLocaleString('fr-FR')}`;
+      document.getElementById('champMath').textContent = `${gameState.championshipMathOk}/${gameState.championshipMathTot}`;
+      const acc = gameState.championshipMathTot > 0 ? Math.round((gameState.championshipMathOk / gameState.championshipMathTot) * 100) : 0;
+      document.getElementById('champAcc').textContent = `${acc}%`;
+
+      document.getElementById('screenChampion').classList.remove('hidden');
+    }
+
+    function openMainMenu() {
+      hideAllOverlays();
+      gameState.paused = false;
+      gameState.phase = 'MENU';
+      gameState.inChampionship = false;
+      setupRace(gameState.trackIdx, true);
+      refreshMenuUI();
+      document.getElementById('screenMenu').classList.remove('hidden');
+    }
+
+    function refreshMenuUI() {
+      // Boutons de difficulté
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        const isSel = btn.dataset.diff === SaveManager.data.difficulty;
+        btn.className = `diff-btn nes-btn py-2 px-1 text-[8px] sm:text-[9px] ${isSel ? 'bg-[#0078d8] text-white border-[#ffe838]' : 'bg-[#203048] text-[#c8d4e8]'}`;
+      });
+
+      // Grille des 20 circuits
+      const grid = document.getElementById('menuTrackGrid');
+      grid.innerHTML = '';
+      document.getElementById('menuUnlockedLabel').textContent = `${TRACKS.length}/${TRACKS.length}`;
+      TRACKS.forEach((tr, idx) => {
+        const isSel = idx === gameState.trackIdx;
+        const bt = SaveManager.data.bestTimes[String(idx)];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `nes-btn p-1.5 text-left text-[7px] sm:text-[8px] flex flex-col gap-1 ${isSel ? 'bg-[#1a3e72] border-[#ffe838] text-white' : 'bg-[#141c2c] text-[#d0dcf0]'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="truncate"><span class="text-[#ffe068]">#${idx + 1}</span> ${tr.shortName}</span>
+            <span class="inline-block w-3 h-3 rounded-sm border border-white shrink-0" style="background:linear-gradient(135deg, ${tr.dirt} 55%, ${tr.curbA} 55%)"></span>
+          </div>
+          <span class="text-[6px] text-[#88c8ff]">${bt ? `REC ${formatTime(bt)}` : 'PRÊT'}</span>
+        `;
+        btn.addEventListener('click', () => {
+          gameState.trackIdx = idx;
+          setupRace(idx, true);
+          refreshMenuUI();
+        });
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('menuBankCash').textContent = `$${SaveManager.data.cash.toLocaleString('fr-FR')}`;
+      document.getElementById('menuMathTotal').textContent = `${SaveManager.data.totalCorrect}`;
+      const acc = SaveManager.data.totalAttempted > 0
+        ? Math.round((SaveManager.data.totalCorrect / SaveManager.data.totalAttempted) * 100)
+        : 0;
+      document.getElementById('menuMathAcc').textContent = `${acc}%`;
+    }
+
+    function togglePause() {
+      if (gameState.phase !== 'RACING' || gameState.attractMode) return;
+      gameState.paused = !gameState.paused;
+      const el = document.getElementById('screenPause');
+      if (gameState.paused) {
+        el.classList.remove('hidden');
+        AudioEngine.updateEngineSound(false, 0, false, false);
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function updateHUD() {
+      const player = gameState.trucks[0];
+      if (!player) return;
+
+      const rankNames = ['1ER', '2E', '3E', '4E'];
+      const rankEl = document.getElementById('hudRank');
+      rankEl.textContent = rankNames[player.rank - 1] || `${player.rank}E`;
+      rankEl.style.background = player.rank === 1 ? '#007828' : (player.rank === 2 ? '#0058d8' : (player.rank === 3 ? '#c87000' : '#a81820'));
+
+      document.getElementById('hudLap').textContent = `${Math.min(LAPS_PER_RACE, player.lap)}/${LAPS_PER_RACE}`;
+      document.getElementById('hudCash').textContent = `$${(SaveManager.data.cash + player.cashEarned).toLocaleString('fr-FR')}`;
+      document.getElementById('hudTimer').textContent = formatTime(gameState.raceTime);
+      document.getElementById('hudMath').textContent = `${mathEngine.raceCorrect}/${mathEngine.raceAttempted}`;
+      document.getElementById('hudNitroCount').textContent = `x${player.nitro}`;
+
+      const turboBadge = document.getElementById('hudTurboBadge');
+      if (turboBadge) {
+        if (player.turboTimer > 0 && gameState.phase === 'RACING') {
+          turboBadge.classList.remove('hidden');
+          document.getElementById('hudTurboTime').textContent = player.turboTimer.toFixed(1);
+        } else {
+          turboBadge.classList.add('hidden');
+        }
+      }
+
+      const penaltyBadge = document.getElementById('hudPenaltyBadge');
+      if (penaltyBadge) {
+        if (gameState.activeSpeedPenalty > 0 && gameState.phase === 'RACING') {
+          const pct = Math.round(Math.min(MAX_MATH_MISS_PENALTY, gameState.activeSpeedPenalty * MATH_MISS_PENALTY_STEP) * 100);
+          penaltyBadge.classList.remove('hidden');
+          document.getElementById('hudPenaltyPct').textContent = `${pct}`;
+        } else {
+          penaltyBadge.classList.add('hidden');
+        }
+      }
+
+      const nitroBtn = document.getElementById('hudNitroBtn');
+      if (player.nitro > 0 && gameState.phase === 'RACING' && !mathEngine.active) {
+        nitroBtn.classList.add('turbo-ready');
+      } else {
+        nitroBtn.classList.remove('turbo-ready');
+      }
+    }
+
+    function resizeCanvasDisplay() {
+      const container = document.getElementById('stageContainer');
+      const wrapper = document.getElementById('canvasWrapper');
+      if (!container || !wrapper) return;
+      const availW = Math.max(240, container.clientWidth - 16);
+      const availH = Math.max(150, container.clientHeight - 16);
+      const ratio = LOGICAL_W / LOGICAL_H;
+      let w = availW;
+      let h = Math.floor(w / ratio);
+      if (h > availH) {
+        h = availH;
+        w = Math.floor(h * ratio);
+      }
+      wrapper.style.width = `${w}px`;
+      wrapper.style.height = `${h}px`;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvasDisplay);
+
+      // Contrôles clavier complets (Flèches, WASD, ZQSD, Espace = Avancer, E/Entrée/Shift = Turbo Maths, 1-4 = Choix rapides)
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+          e.preventDefault();
+        }
+
+        // Réponses rapides 1..4 (compatible AZERTY / QWERTY / Pavé numérique)
+        let digit = -1;
+        if (code === 'Digit1' || code === 'Numpad1' || e.key === '1') digit = 0;
+        else if (code === 'Digit2' || code === 'Numpad2' || e.key === '2') digit = 1;
+        else if (code === 'Digit3' || code === 'Numpad3' || e.key === '3') digit = 2;
+        else if (code === 'Digit4' || code === 'Numpad4' || e.key === '4') digit = 3;
+
+        if (digit >= 0) {
+          if (mathEngine.active) {
+            const val = mathEngine.choices[digit];
+            if (val !== undefined) mathEngine.submitChoice(val);
+            return;
+          }
+          if (bonusMath.active && !bonusMath.finished && !bonusMath.locked) {
+            const val = bonusMath.choices[digit];
+            if (val !== undefined) bonusMath.submitChoice(val);
+            return;
+          }
+        }
+
+        if (code === 'Escape' || code === 'KeyP') {
+          if (gameState.phase === 'RACING' && !gameState.attractMode) togglePause();
+          return;
+        }
+
+        // Accélération : Flèche Haut, W, Z (AZERTY), et BARRE D'ESPACE
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyZ' || code === 'Space') input.up = true;
+        if (code === 'ArrowDown' || code === 'KeyS') input.down = true;
+        if (code === 'ArrowLeft' || code === 'KeyA' || code === 'KeyQ') input.left = true;
+        if (code === 'ArrowRight' || code === 'KeyD') input.right = true;
+
+        // Turbo Maths : E, Entrée, Shift
+        if (code === 'KeyE' || code === 'Enter' || code === 'ShiftLeft' || code === 'ShiftRight') {
+          if (gameState.phase === 'RACING' && !gameState.paused && !gameState.attractMode) {
+            mathEngine.tryTrigger();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'KeyZ' || code === 'Space') input.up = false;
+        if (code === 'ArrowDown' || code === 'KeyS') input.down = false;
+        if (code === 'ArrowLeft' || code === 'KeyA' || code === 'KeyQ') input.left = false;
+        if (code === 'ArrowRight' || code === 'KeyD') input.right = false;
+      });
+
+      window.addEventListener('blur', () => {
+        input.up = false;
+        input.down = false;
+        input.left = false;
+        input.right = false;
+      });
+
+      // Boutons tactiles multi-touch (mobile / PAD optionnel)
+      const bindHold = (id, key) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const press = (e) => {
+          e.preventDefault();
+          AudioEngine.init();
+          input[key] = true;
+          btn.classList.add('active');
+        };
+        const release = (e) => {
+          e.preventDefault();
+          input[key] = false;
+          btn.classList.remove('active');
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+      };
+      bindHold('tBtnLeft', 'left');
+      bindHold('tBtnRight', 'right');
+      bindHold('tBtnGas', 'up');
+      bindHold('tBtnBrake', 'down');
+      const tTurbo = document.getElementById('tBtnTurbo');
+      if (tTurbo) {
+        tTurbo.addEventListener('touchstart', (e) => { e.preventDefault(); mathEngine.tryTrigger(); }, { passive: false });
+        tTurbo.addEventListener('click', () => mathEngine.tryTrigger());
+      }
+
+      // HUD Buttons
+      document.getElementById('hudNitroBtn').addEventListener('click', () => mathEngine.tryTrigger());
+      document.getElementById('btnToggleTouch').addEventListener('click', () => {
+        document.getElementById('touchControls').classList.toggle('hidden');
+        setTimeout(resizeCanvasDisplay, 20);
+      });
+      document.getElementById('btnToggleMusic').addEventListener('click', (e) => {
+        AudioEngine.init();
+        AudioEngine.setMusicEnabled(!AudioEngine.musicEnabled);
+        e.currentTarget.style.opacity = AudioEngine.musicEnabled ? '1' : '0.4';
+      });
+      document.getElementById('btnToggleMute').addEventListener('click', (e) => {
+        AudioEngine.init();
+        AudioEngine.setMuted(!AudioEngine.muted);
+        e.currentTarget.textContent = AudioEngine.muted ? 'MUTE' : 'SON';
+      });
+      document.getElementById('btnPause').addEventListener('click', togglePause);
+
+      // Menu principal
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SaveManager.data.difficulty = btn.dataset.diff;
+          SaveManager.save();
+          refreshMenuUI();
+        });
+      });
+
+      document.getElementById('btnStartChamp').addEventListener('click', () => {
+        AudioEngine.init();
+        hideAllOverlays();
+        gameState.inChampionship = true;
+        gameState.championshipPoints = [0, 0, 0, 0];
+        gameState.championshipWins = [0, 0, 0, 0];
+        gameState.championshipTotalCash = 0;
+        gameState.championshipMathOk = 0;
+        gameState.championshipMathTot = 0;
+        gameState.activeSpeedPenalty = 0;
+        gameState.pendingSpeedPenalty = 0;
+        gameState.nextStartingNitro = 2;
+        gameState.bonusQuestionsAllowed = 4;
+        setupRace(gameState.trackIdx, false);
+      });
+
+      document.getElementById('btnOpenShopFromMenu').addEventListener('click', () => {
+        AudioEngine.init();
+        openSpeedShop(true);
+      });
+
+      document.getElementById('btnAskResetSave').addEventListener('click', () => {
+        document.getElementById('screenResetConfirm').classList.remove('hidden');
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        document.getElementById('screenResetConfirm').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        SaveManager.reset();
+        gameState.trackIdx = 0;
+        gameState.activeSpeedPenalty = 0;
+        gameState.pendingSpeedPenalty = 0;
+        document.getElementById('screenResetConfirm').classList.add('hidden');
+        openMainMenu();
+      });
+
+      // Pause
+      document.getElementById('btnResume').addEventListener('click', togglePause);
+      document.getElementById('btnRestartRace').addEventListener('click', () => {
+        gameState.paused = false;
+        gameState.pendingSpeedPenalty = 0; // Conserve activeSpeedPenalty de la course en cours
+        hideAllOverlays();
+        setupRace(gameState.trackIdx, false);
+      });
+      document.getElementById('btnPauseToMenu').addEventListener('click', openMainMenu);
+
+      // Résultats & Récolte Cash Maths
+      document.getElementById('btnResultsBonusCash').addEventListener('click', () => {
+        bonusMath.open();
+      });
+      document.getElementById('btnBonusBackResults').addEventListener('click', () => {
+        bonusMath.active = false;
+        gameState.phase = 'RESULTS';
+        openResultsScreen();
+      });
+      document.getElementById('btnBonusToShop').addEventListener('click', () => {
+        openSpeedShop(false);
+      });
+      document.getElementById('btnBonusNextRace').addEventListener('click', () => {
+        if (gameState.inChampionship && gameState.trackIdx === TRACKS.length - 1) {
+          openChampionScreen();
+        } else {
+          const next = (gameState.trackIdx + 1) % TRACKS.length;
+          launchNextRace(next);
+        }
+      });
+      document.getElementById('btnResultsToShop').addEventListener('click', () => {
+        openSpeedShop(false);
+      });
+      document.getElementById('btnResultsNext').addEventListener('click', () => {
+        if (gameState.inChampionship && gameState.trackIdx === TRACKS.length - 1) {
+          openChampionScreen();
+        } else {
+          const next = (gameState.trackIdx + 1) % TRACKS.length;
+          launchNextRace(next);
+        }
+      });
+
+      // Speed Shop
+      document.getElementById('btnShopBackMenu').addEventListener('click', openMainMenu);
+      document.getElementById('btnShopLaunchRace').addEventListener('click', () => {
+        if (gameState.inChampionship && !gameState.shopFromMenu && gameState.trackIdx === TRACKS.length - 1) {
+          openChampionScreen();
+        } else if (gameState.shopFromMenu) {
+          hideAllOverlays();
+          setupRace(gameState.trackIdx, false);
+        } else {
+          const targetTrack = Math.min(TRACKS.length - 1, gameState.trackIdx + 1);
+          launchNextRace(targetTrack);
+        }
+      });
+
+      // Championnat
+      document.getElementById('btnChampShop').addEventListener('click', () => {
+        gameState.inChampionship = false;
+        gameState.trackIdx = 0;
+        openSpeedShop(true);
+      });
+      document.getElementById('btnChampRestart').addEventListener('click', () => {
+        gameState.inChampionship = true;
+        gameState.trackIdx = 0;
+        gameState.championshipPoints = [0, 0, 0, 0];
+        gameState.championshipWins = [0, 0, 0, 0];
+        gameState.championshipTotalCash = 0;
+        gameState.championshipMathOk = 0;
+        gameState.championshipMathTot = 0;
+        gameState.activeSpeedPenalty = 0;
+        gameState.pendingSpeedPenalty = 0;
+        gameState.nextStartingNitro = 2;
+        gameState.bonusQuestionsAllowed = 4;
+        hideAllOverlays();
+        setupRace(0, false);
+      });
+    }
+
+    // Vitrine camion 4x4 tournant dans le Speed Shop
+    let shopCanvas = null;
+    let shopCtx = null;
+    function renderShopTruck(timeSec) {
+      if (gameState.phase !== 'SHOP' || !shopCtx) return;
+      shopCtx.fillStyle = '#0a101d';
+      shopCtx.fillRect(0, 0, 72, 72);
+      shopCtx.strokeStyle = '#253554';
+      shopCtx.strokeRect(1, 1, 70, 70);
+
+      // Socle rétro
+      shopCtx.fillStyle = '#18243a';
+      shopCtx.beginPath();
+      shopCtx.ellipse(36, 48, 22, 10, 0, 0, Math.PI * 2);
+      shopCtx.fill();
+
+      const spr = SpriteEngine.getSprite(0, timeSec * 1.15);
+      shopCtx.drawImage(spr, 12, 12, 48, 48);
+    }
+
+    /* =====================================================================
+     * 12. BOUCLE DE JEU PRINCIPALE (requestAnimationFrame + deltaTime strict)
+     * ===================================================================== */
+    let lastTs = 0;
+    let hudTimer = 0;
+    function gameLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      const timeSec = ts / 1000;
+
+      if ((gameState.phase === 'RACING' || gameState.phase === 'MENU') && !gameState.paused) {
+        updateSimulation(dt);
+        renderFrame(timeSec);
+      } else if (gameState.phase === 'RACING' && gameState.paused) {
+        renderFrame(timeSec);
+      } else if (gameState.phase === 'BONUS_MATH') {
+        bonusMath.update(dt);
+        bonusMath.render(timeSec);
+      } else if (gameState.phase === 'SHOP') {
+        renderShopTruck(timeSec);
+      }
+
+      hudTimer += dt;
+      if (hudTimer >= 0.08 && gameState.phase === 'RACING') {
+        hudTimer = 0;
+        updateHUD();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function boot() {
+      SaveManager.load();
+      SpriteEngine.buildAll();
+      TrackEngine.init();
+      bonusMath.init();
+
+      shopCanvas = document.getElementById('shopTruckCanvas');
+      if (shopCanvas) {
+        shopCtx = shopCanvas.getContext('2d');
+        shopCtx.imageSmoothingEnabled = false;
+      }
+
+      // Afficher automatiquement le PAD tactile sur écran tactile mobile
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+        document.getElementById('touchControls').classList.remove('hidden');
+      }
+
+      bindEvents();
+      resizeCanvasDisplay();
+      openMainMenu();
+      requestAnimationFrame(gameLoop);
+    }
+
+    if (document.readyState === 'complete') {
+      boot();
+    } else {
+      window.addEventListener('load', boot);
+    }
+  })();
+  </script>
+</body>
+</html>
